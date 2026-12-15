@@ -1,0 +1,13 @@
+.dart_tool/
+.gradle/
+.idea/
+.cxx/
+build/
+**/build/
+local.properties
+*.class
+*.iml
+*.log
+key.properties
+*.keystore
+*.jks

@@ -30,6 +30,24 @@ Requirements: Node.js 20+ and Docker Desktop (or another PostgreSQL server).
 
 The server creates the required PostgreSQL tables before handling its first request. Sales imports replace the signed-in account's existing sales dataset, after an in-app confirmation. Use **Settings → Clear all sales data** to delete that account's records.
 
+## Administrator access
+
+Set both `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the deployment environment to provision the administrator account. Use a unique password of at least 12 characters (maximum 72 bytes); never commit the real password to `.env.example` or source control. Generate one with `node -e "console.log(require('node:crypto').randomBytes(24).toString('hex'))"`. The server stores its bcrypt hash in PostgreSQL and updates the configured admin account when the app starts. If the configured email already belongs to a regular account, initialization fails instead of silently promoting it. Removing both variables disables existing admin roles.
+
+After adding or changing these variables in Vercel, redeploy the app and sign in with that email and password. The **Admin panel** provides account totals, recorded sales/revenue, account search, suspension/restoration, and permanent account deletion (including its sales data). Only admins can call the admin API; suspended accounts cannot sign in or continue using an existing session.
+
+## Android app
+
+The native Android app in `android-app` opens the deployed DukaInsight site and uses its existing API and database. It needs an internet connection and supports CSV file selection. To build and install a release APK from PowerShell:
+
+```powershell
+cd android-app\android
+.\gradlew.bat assembleRelease
+adb install -r app\build\outputs\apk\release\app-release.apk
+```
+
+The app's start URL is configured in `android-app/android/app/src/main/java/com/dukainsight/dukainsight_app/MainActivity.java`. Its launcher icon uses DukaInsight's forest-green, mint, and amber colors. The APK is debug-signed for direct testing; configure a release signing key before publishing.
+
 ## Deploy to Vercel with Neon
 
 The root `server.js` exports the Express app for Vercel Functions and also supports `npm start` for local development.
@@ -74,7 +92,8 @@ For an existing Neon project, the managed connection is easiest and can create s
 
    Add it as a secret for **Production** and **Preview**. You can use the same randomly generated value for both environments; never put it in source control or expose it with a `NEXT_PUBLIC_` prefix.
 
-6. If needed, set `NODE_ENV` to `production` for Production. Vercel normally sets this automatically for production deployments.
+6. To enable the admin panel, add `ADMIN_EMAIL` and `ADMIN_PASSWORD` as **Production** environment variables. Choose a unique password of at least 12 characters and keep it secret. Add Preview values only if preview deployments should also have admin access.
+7. If needed, set `NODE_ENV` to `production` for Production. Vercel normally sets this automatically for production deployments.
 
 Neon's managed integration can set `DATABASE_URL` for you; avoid adding a duplicate value. If your account doesn't offer the integration, open the Neon project's **Connect** dialog, copy the **pooled** connection string (the hostname contains `-pooler`), and add it as the `DATABASE_URL` secret in Vercel. The URI includes Neon TLS settings. Add it separately to Production, Preview, and Development if those environments need database access. The direct/unpooled URI is for admin tasks and migrations, not the app's runtime queries.
 
@@ -98,6 +117,8 @@ Before sharing the site with real businesses, use a unique Neon database role/pa
 | --- | --- |
 | `DATABASE_URL` | PostgreSQL connection URI |
 | `SESSION_SECRET` | Secret used to sign server-side session cookies (32+ characters) |
+| `ADMIN_EMAIL` | Optional administrator sign-in email; configure together with `ADMIN_PASSWORD` |
+| `ADMIN_PASSWORD` | Optional administrator password (12+ characters, max 72 bytes); stored in PostgreSQL as a bcrypt hash |
 | `PORT` | HTTP port; defaults to `3000` |
 | `NODE_ENV` | Set to `production` when deployed; enables secure cookies and proxy handling |
 | `DB_SSL` | Set to `true` for a PostgreSQL provider requiring TLS |

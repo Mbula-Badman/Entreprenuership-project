@@ -2,3 +2,9 @@ node_modules/
 .env
 npm-debug.log*
 coverage/
+android-app/.dart_tool/
+android-app/build/
+android-app/android/.gradle/
+android-app/android/local.properties
+android-app/android/**/build/
+android-app/android/**/.cxx/
