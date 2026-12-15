@@ -232,11 +232,39 @@ app.get("/api/admin/overview", requireAdmin, asyncRoute(async (req, res) => {
   const result = await pool.query(
     "SELECT COUNT(DISTINCT u.id) FILTER (WHERE u.role = 'user')::text AS total_users, " +
     "COUNT(DISTINCT u.id) FILTER (WHERE u.role = 'user' AND u.is_active)::text AS active_users, " +
+    "COUNT(DISTINCT u.id) FILTER (WHERE u.role = 'user' AND NOT u.is_active)::text AS suspended_users, " +
     "COUNT(s.id) FILTER (WHERE u.role = 'user')::text AS sales_records, " +
     "COALESCE(SUM(s.quantity * s.unit_price) FILTER (WHERE u.role = 'user'), 0)::text AS revenue " +
     "FROM users u LEFT JOIN sales s ON s.user_id = u.id"
   );
   res.json({ overview: result.rows[0] });
+}));
+
+app.get("/api/admin/activity", requireAdmin, asyncRoute(async (req, res) => {
+  const [monthlyResult, recentResult] = await Promise.all([
+    pool.query(
+      "WITH month_starts AS (" +
+      "SELECT generate_series(DATE_TRUNC('month', CURRENT_DATE) - INTERVAL '11 months', " +
+      "DATE_TRUNC('month', CURRENT_DATE), INTERVAL '1 month') AS month_start" +
+      "), monthly_sales AS (" +
+      "SELECT DATE_TRUNC('month', s.sale_date) AS month_start, SUM(s.quantity * s.unit_price) AS revenue " +
+      "FROM sales s JOIN users u ON u.id = s.user_id WHERE u.role = 'user' " +
+      "AND s.sale_date >= DATE_TRUNC('month', CURRENT_DATE) - INTERVAL '11 months' " +
+      "GROUP BY DATE_TRUNC('month', s.sale_date)" +
+      ") SELECT TO_CHAR(month_starts.month_start, 'YYYY-MM') AS month, " +
+      "COALESCE(monthly_sales.revenue, 0)::text AS revenue FROM month_starts " +
+      "LEFT JOIN monthly_sales USING (month_start) ORDER BY month_starts.month_start"
+    ),
+    pool.query(
+      "SELECT s.sale_date::text AS date, u.name AS member_name, u.email AS member_email, " +
+      "s.product, s.category, s.quantity::text AS quantity, " +
+      "(s.quantity * s.unit_price)::text AS revenue, " +
+      "(s.quantity * (s.unit_price - s.unit_cost))::text AS gross_profit " +
+      "FROM sales s JOIN users u ON u.id = s.user_id " +
+      "WHERE u.role = 'user' ORDER BY s.sale_date DESC, s.id DESC LIMIT 50"
+    )
+  ]);
+  res.json({ monthlyRevenue: monthlyResult.rows, recentSales: recentResult.rows });
 }));
 
 app.get("/api/admin/users", requireAdmin, asyncRoute(async (req, res) => {

@@ -89,7 +89,7 @@
     .filter-clear { color: var(--green-800); border: 0; background: none; font-size: 11px; font-weight: 600; padding: 8px 4px; }
     .grid { display: grid; gap: 14px; }
     .kpi-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-bottom: 15px; }
-    .admin-kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .admin-kpi-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     .admin-actions { display: flex; gap: 6px; }
     .admin-actions .btn { padding: 7px 8px; font-size: 10px; }
     .card { background: white; border: 1px solid var(--line); border-radius: 9px; box-shadow: var(--shadow); min-width: 0; }
@@ -101,6 +101,7 @@
     .kpi-value.compact { font-size: 18px; }
     .kpi-note { margin-top: 4px; color: #8b9690; font-size: 10px; }
     .chart-grid { grid-template-columns: 1.55fr 1fr; margin-bottom: 15px; }
+    .admin-dashboard-grid { grid-template-columns: minmax(0, 1.3fr) minmax(250px, .7fr); margin-bottom: 15px; }
     .chart-card { padding: 17px 18px 14px; height: 300px; }
     .chart-title-row { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; margin-bottom: 14px; }
     .card-title { font: 700 13px Manrope, sans-serif; color: #26382c; margin: 0; }
@@ -222,6 +223,7 @@
     @media (max-width: 900px) {
       .sidebar { width: 220px; flex-basis: 220px; }
       .chart-grid, .lower-grid { grid-template-columns: 1fr; }
+      .admin-dashboard-grid { grid-template-columns: 1fr; }
       .chart-card { height: 285px; }
       .chart-wrap { height: 205px; }
       .content { padding: 24px 20px 35px; }
@@ -306,10 +308,10 @@
     <aside class="sidebar" id="sidebar">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 19V9.5L12 5l8 4.5V19M8 19v-5h8v5M3 19h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 10h.01M12 10h.01M15 10h.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></div>
-        <div><div class="brand-name">DukaInsight</div><div class="brand-caption">Smart decisions for your duka</div></div>
+        <div><div class="brand-name">DukaInsight</div><div class="brand-caption" id="brandCaption">Smart decisions for your duka</div></div>
       </div>
-      <div class="nav-label">Workspace</div>
-      <nav class="nav-list" aria-label="Main navigation">
+      <div class="nav-label" id="workspaceLabel">Workspace</div>
+      <nav class="nav-list member-navigation" aria-label="Main navigation">
         <button class="nav-item active" data-page="dashboard"><svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="3.5" width="7" height="4" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/></svg>Dashboard</button>
         <button class="nav-item" data-page="import"><svg viewBox="0 0 24 24" fill="none"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Import data</button>
         <button class="nav-item" data-page="products"><svg viewBox="0 0 24 24" fill="none"><path d="m12 3 8.5 4.5v9L12 21l-8.5-4.5v-9L12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m3.8 7.7 8.2 4.5 8.2-4.5M12 12.2V21" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>Product analysis</button>
@@ -318,13 +320,15 @@
         <button class="nav-item" data-page="recommendations"><svg viewBox="0 0 24 24" fill="none"><path d="M9 18h6m-5 3h4m-2-19a7 7 0 0 0-4 12.75c.6.4 1 1.05 1 1.75h6c0-.7.4-1.35 1-1.75A7 7 0 0 0 12 2Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Recommendations</button>
         <button class="nav-item" data-page="reports"><svg viewBox="0 0 24 24" fill="none"><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-11A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1.5-1.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M14 4v4h4M8 13h8M8 16.5h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Reports</button>
       </nav>
-      <div class="nav-label" style="margin-top:27px">Preferences</div>
-      <nav class="nav-list" aria-label="Preferences">
+      <nav class="nav-list hidden" id="adminNavigation" aria-label="Administrator navigation">
+        <button class="nav-item" id="adminNav" data-page="admin"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3 5 6v5c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V6l-7-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 12h6m-3-3v6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>System overview</button>
+      </nav>
+      <div class="nav-label" id="preferencesLabel" style="margin-top:27px">Preferences</div>
+      <nav class="nav-list member-navigation" aria-label="Preferences">
         <button class="nav-item" data-page="settings"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.7"/><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 1 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 1 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 1 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Settings</button>
-        <button class="nav-item hidden" id="adminNav" data-page="admin"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3 5 6v5c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V6l-7-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 12h6m-3-3v6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Admin panel</button>
       </nav>
       <div class="sidebar-bottom">
-        <div class="privacy-box"><strong><svg viewBox="0 0 24 24" fill="none"><path d="M12 3 5 6v5c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V6l-7-3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Your account is private</strong>Your sales are stored in PostgreSQL and scoped to your account. Analytics run in this browser.</div>
+        <div class="privacy-box"><strong><svg viewBox="0 0 24 24" fill="none"><path d="M12 3 5 6v5c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V6l-7-3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="privacyTitle">Your account is private</span></strong><span id="privacyDescription">Your sales are stored in PostgreSQL and scoped to your account. Analytics run in this browser.</span></div>
       </div>
     </aside>
     <div class="mobile-overlay" id="mobileOverlay"></div>
@@ -337,9 +341,9 @@
         </div>
         <div class="top-actions">
           <span class="account-label" id="accountName"></span>
-          <div class="data-status"><span class="status-dot" id="statusDot"></span><span id="statusText">No data loaded</span></div>
+          <div class="data-status" id="statusSummary"><span class="status-dot" id="statusDot"></span><span id="statusText">No data loaded</span></div>
           <button class="btn" id="logoutButton" title="Sign out">Sign out</button>
-          <button class="btn primary" data-go="import"><svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14m-7-7h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Import sales</button>
+          <button class="btn primary" id="importSalesButton" data-go="import"><svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14m-7-7h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Import sales</button>
         </div>
       </header>
       <div class="content">
@@ -470,20 +474,29 @@
 
         <section class="page" id="page-admin">
           <div class="page-heading">
-            <div><h1>Admin panel</h1><p class="subheading">Manage accounts and review sales activity across DukaInsight.</p></div>
+            <div><h1>System control center</h1><p class="subheading">Platform-wide business performance, member accounts and sales activity.</p></div>
             <button class="btn" id="adminRefresh" type="button">Refresh data</button>
           </div>
           <div class="grid kpi-grid admin-kpi-grid" id="adminOverview">
-            <article class="card kpi-card"><div class="kpi-label">Registered accounts</div><div class="kpi-value">—</div></article>
-            <article class="card kpi-card"><div class="kpi-label">Active accounts</div><div class="kpi-value">—</div></article>
-            <article class="card kpi-card"><div class="kpi-label">Sales records</div><div class="kpi-value">—</div></article>
-            <article class="card kpi-card"><div class="kpi-label">Recorded revenue</div><div class="kpi-value">—</div></article>
+            <article class="card kpi-card"><div class="kpi-label">Member businesses</div><div class="kpi-value">—</div></article>
+            <article class="card kpi-card"><div class="kpi-label">Active businesses</div><div class="kpi-value">—</div></article>
+            <article class="card kpi-card"><div class="kpi-label">Suspended accounts</div><div class="kpi-value">—</div></article>
+            <article class="card kpi-card"><div class="kpi-label">System transactions</div><div class="kpi-value">—</div></article>
+            <article class="card kpi-card"><div class="kpi-label">System revenue</div><div class="kpi-value">—</div></article>
           </div>
+          <div class="grid admin-dashboard-grid">
+            <article class="card chart-card"><div class="chart-title-row"><div><h2 class="card-title">Platform revenue trend</h2><p class="card-subtitle">Combined member-business revenue by month · KES</p></div></div><div class="chart-wrap"><canvas id="adminRevenueChart" aria-label="Combined platform revenue by month"></canvas></div></article>
+            <article class="card summary-card"><h2 class="card-title">Administrator scope</h2><p class="summary-copy">This dashboard combines sales and account activity from every member business. Use account controls below to search, suspend, restore or remove a member account and its records.</p><div class="notice">System totals include member businesses only; administrator accounts are excluded from business sales metrics.</div></article>
+          </div>
+          <article class="card table-card" style="margin-bottom:15px">
+            <div class="table-toolbar"><div><h2 class="card-title">Recent platform transactions</h2><p class="card-subtitle">Latest 50 sales across all member businesses, with gross profit estimates.</p></div></div>
+            <div class="table-wrap" id="adminActivityTable"><div class="table-empty">Loading platform activity…</div></div>
+          </article>
           <div class="filters">
             <div class="filter-field" style="flex:1;min-width:220px"><label for="adminSearch">Find an account</label><input id="adminSearch" type="search" maxlength="100" placeholder="Search by name or email"></div>
           </div>
           <article class="card table-card">
-            <div class="table-toolbar"><div><h2 class="card-title">Business accounts</h2><p class="card-subtitle">Sales figures are aggregated per account. Deleting an account permanently deletes its sales.</p></div></div>
+            <div class="table-toolbar"><div><h2 class="card-title">Member businesses</h2><p class="card-subtitle">Sales figures are aggregated per account. Deleting an account permanently deletes its sales.</p></div></div>
             <div class="table-wrap" id="adminUsersTable"><div class="table-empty">Loading accounts…</div></div>
           </article>
         </section>
@@ -578,13 +591,30 @@
 
       async function enterApp(user) {
         app.user = user;
+        const isAdmin = user.role === "admin";
+        $("appShell").classList.toggle("admin-mode", isAdmin);
         $("authScreen").classList.add("hidden");
         $("appShell").classList.remove("hidden");
-        $("accountName").textContent = (user.role === "admin" ? "Admin · " : "") + user.name;
-        $("adminNav").classList.toggle("hidden", user.role !== "admin");
+        $("accountName").textContent = (isAdmin ? "Platform admin · " : "") + user.name;
+        $("brandCaption").textContent = isAdmin ? "Platform control center" : "Smart decisions for your duka";
+        $("workspaceLabel").textContent = isAdmin ? "System" : "Workspace";
+        $("preferencesLabel").classList.toggle("hidden", isAdmin);
+        $("adminNavigation").classList.toggle("hidden", !isAdmin);
+        document.querySelectorAll(".member-navigation").forEach((navigation) => navigation.classList.toggle("hidden", isAdmin));
+        $("statusSummary").classList.toggle("hidden", isAdmin);
+        $("importSalesButton").classList.toggle("hidden", isAdmin);
+        $("privacyTitle").textContent = isAdmin ? "Platform-wide access" : "Your account is private";
+        $("privacyDescription").textContent = isAdmin
+          ? "You can review member accounts and combined business sales activity."
+          : "Your sales are stored in PostgreSQL and scoped to your account. Analytics run in this browser.";
+        if (isAdmin) {
+          app.rows = [];
+          app.source = "";
+          setPage("admin");
+          return;
+        }
         clearFilters();
         await loadServerSales();
-        if (user.role === "admin") setPage("admin");
       }
 
       async function restoreSession() {
@@ -659,6 +689,10 @@
       }
 
       function setPage(name) {
+        if (app.user && app.user.role === "admin" && name !== "admin") {
+          toast("Administrator accounts use the system overview.");
+          return;
+        }
         if (name === "admin" && (!app.user || app.user.role !== "admin")) {
           toast("Administrator access is required.");
           return;
@@ -696,28 +730,60 @@
           }).join("") + '</tbody></table>';
       }
 
+      function renderAdminActivity(rows) {
+        const table = $("adminActivityTable");
+        if (!rows.length) {
+          table.innerHTML = '<div class="table-empty">No member sales have been recorded yet.</div>';
+          return;
+        }
+        table.innerHTML = tableMarkup(
+          ["Date", "Member business", "Product", "Category", "Units", "Revenue", "Gross profit"],
+          rows.map((row) =>
+            "<tr><td>" + esc(fmtDate(row.date)) + "</td>" +
+            '<td><strong>' + esc(row.member_name) + '</strong><br><span class="muted">' + esc(row.member_email) + "</span></td>" +
+            "<td>" + esc(row.product) + "</td><td>" + esc(row.category) + "</td>" +
+            "<td>" + esc(fmtNumber(row.quantity)) + "</td><td>" + esc(fmtMoney(row.revenue)) + "</td>" +
+            '<td class="positive">' + esc(fmtMoney(row.gross_profit)) + "</td></tr>"
+          ),
+          "No member sales have been recorded yet."
+        );
+      }
+
       async function loadAdminPanel() {
         const loadId = ++adminLoadSequence;
         $("adminUsersTable").innerHTML = '<div class="table-empty">Loading accounts…</div>';
+        $("adminActivityTable").innerHTML = '<div class="table-empty">Loading platform activity…</div>';
         try {
-          const [overviewResult, usersResult] = await Promise.all([
+          const [overviewResult, usersResult, activityResult] = await Promise.all([
             apiRequest("/api/admin/overview"),
-            apiRequest("/api/admin/users?q=" + encodeURIComponent($("adminSearch").value.trim()))
+            apiRequest("/api/admin/users?q=" + encodeURIComponent($("adminSearch").value.trim())),
+            apiRequest("/api/admin/activity")
           ]);
           if (loadId !== adminLoadSequence) return;
           const overview = overviewResult.overview;
           $("adminOverview").innerHTML =
-            '<article class="card kpi-card"><div class="kpi-label">Registered accounts</div><div class="kpi-value">' + esc(fmtNumber(overview.total_users)) + '</div></article>' +
-            '<article class="card kpi-card"><div class="kpi-label">Active accounts</div><div class="kpi-value">' + esc(fmtNumber(overview.active_users)) + '</div></article>' +
-            '<article class="card kpi-card"><div class="kpi-label">Sales records</div><div class="kpi-value">' + esc(fmtNumber(overview.sales_records)) + '</div></article>' +
-            '<article class="card kpi-card"><div class="kpi-label">Recorded revenue</div><div class="kpi-value">' + esc(fmtMoney(overview.revenue)) + '</div></article>';
+            '<article class="card kpi-card"><div class="kpi-label">Member businesses</div><div class="kpi-value">' + esc(fmtNumber(overview.total_users)) + '</div></article>' +
+            '<article class="card kpi-card"><div class="kpi-label">Active businesses</div><div class="kpi-value">' + esc(fmtNumber(overview.active_users)) + '</div></article>' +
+            '<article class="card kpi-card"><div class="kpi-label">Suspended accounts</div><div class="kpi-value">' + esc(fmtNumber(overview.suspended_users)) + '</div></article>' +
+            '<article class="card kpi-card"><div class="kpi-label">System transactions</div><div class="kpi-value">' + esc(fmtNumber(overview.sales_records)) + '</div></article>' +
+            '<article class="card kpi-card"><div class="kpi-label">System revenue</div><div class="kpi-value compact">' + esc(fmtMoney(overview.revenue)) + '</div></article>';
+          const monthly = activityResult.monthlyRevenue;
+          drawChart("adminRevenueChart", { type: "line", data: {
+            labels: monthly.map((row) => monthName(row.month)),
+            datasets: [{ label: "Member business revenue", data: monthly.map((row) => Number(row.revenue)), borderColor: "#287653", backgroundColor: "rgba(40,118,83,.09)", fill: true, tension: .3, pointRadius: 3, borderWidth: 2 }]
+          }, options: { ...chartOptions(true), plugins: { ...chartOptions(true).plugins, legend: { display: false } } } });
+          renderAdminActivity(activityResult.recentSales);
           renderAdminUsers(usersResult.users);
         } catch (error) {
           if (loadId !== adminLoadSequence) return;
           $("adminUsersTable").innerHTML = '<div class="table-empty">' + esc(error.message) + '</div>';
+          $("adminActivityTable").innerHTML = '<div class="table-empty">' + esc(error.message) + '</div>';
           if (error.status === 401 || error.status === 403) {
-            $("adminNav").classList.add("hidden");
-            setPage("dashboard");
+            app.user = null;
+            $("appShell").classList.add("hidden");
+            $("authScreen").classList.remove("hidden");
+            setAuthMode("login");
+            showAuthError(error.message);
           }
         }
       }
