@@ -19,6 +19,16 @@ test("normalizes the configured email without changing the password", () => {
   });
 });
 
+test("accepts the configured email address as the admin password", () => {
+  assert.deepEqual(getAdminConfig({
+    ADMIN_EMAIL: "a@b.co",
+    ADMIN_PASSWORD: "a@b.co"
+  }), {
+    email: "a@b.co",
+    password: "a@b.co"
+  });
+});
+
 test("rejects partial, invalid, and weak admin credentials", () => {
   assert.throws(() => getAdminConfig({ ADMIN_EMAIL: "admin@example.com" }), /Set both/);
   assert.throws(() => getAdminConfig({ ADMIN_PASSWORD: "a-unique-admin-password" }), /Set both/);

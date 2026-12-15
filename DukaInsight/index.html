@@ -192,7 +192,7 @@
     .mobile-overlay { display: none; }
     .footnote { color: #87928a; font-size: 9px; line-height: 1.6; margin: 13px 0 0; }
     .hidden { display: none !important; }
-    .auth-screen { min-height: 100vh; display: grid; place-items: center; padding: 25px; background: radial-gradient(circle at 20% 5%, #e5f1e7, transparent 38%), #f5f8f5; }
+    .auth-screen { min-height: 100vh; display: grid; place-items: center; padding: 25px; background: linear-gradient(90deg, rgba(242,248,243,.84), rgba(235,245,237,.74)), url("/assets/auth-background.svg") center/cover no-repeat, #f5f8f5; }
     .auth-card { width: min(440px, 100%); background: white; border: 1px solid var(--line); border-radius: 13px; box-shadow: 0 16px 55px rgba(27,55,39,.1); padding: 30px; }
     .auth-brand { display: flex; align-items: center; gap: 11px; color: var(--green-950); font: 800 18px Manrope,sans-serif; margin-bottom: 27px; }
     .auth-card h1 { font-size: 21px; }
@@ -204,6 +204,11 @@
     .auth-field label { color: #657369; font-size: 10px; font-weight: 600; }
     .auth-field input { border: 1px solid #dfe7e1; border-radius: 7px; padding: 10px 11px; outline: none; font-size: 12px; }
     .auth-field input:focus { border-color: #78a98a; box-shadow: 0 0 0 3px rgba(67,145,91,.1); }
+    .password-control { position: relative; }
+    .password-control input { width: 100%; padding-right: 45px; }
+    .password-toggle { position: absolute; top: 50%; right: 7px; transform: translateY(-50%); display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 5px; background: transparent; color: #64766a; }
+    .password-toggle:hover { background: #f0f5f1; color: var(--green-800); }
+    .password-toggle svg { width: 17px; height: 17px; }
     .auth-submit { width: 100%; margin-top: 9px; padding: 11px; }
     .auth-error { display: none; padding: 10px; background: var(--red-bg); color: #91433e; border-radius: 7px; font-size: 10px; line-height: 1.6; margin-bottom: 12px; }
     .auth-error.show { display: block; }
@@ -291,10 +296,10 @@
         <div class="auth-error" id="authError" role="alert"></div>
         <div class="auth-field hidden" id="nameField"><label for="authName">Your name</label><input id="authName" name="name" autocomplete="name" maxlength="100"></div>
         <div class="auth-field"><label for="authEmail">Email address</label><input id="authEmail" name="email" type="email" autocomplete="email" required maxlength="254"></div>
-        <div class="auth-field"><label for="authPassword">Password</label><input id="authPassword" name="password" type="password" autocomplete="current-password" required minlength="10" maxlength="72"></div>
+        <div class="auth-field"><label for="authPassword">Password</label><div class="password-control"><input id="authPassword" name="password" type="password" autocomplete="current-password" required maxlength="72"><button class="password-toggle" id="passwordVisibility" type="button" aria-label="Show password" aria-controls="authPassword" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2.5 12s3.2-6 9.5-6 9.5 6 9.5 6-3.2 6-9.5 6-9.5-6-9.5-6Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.5" stroke="currentColor" stroke-width="1.7"/></svg></button></div></div>
         <button class="btn primary auth-submit" id="authSubmit" type="submit">Sign in securely</button>
       </form>
-      <div class="auth-privacy">Your account and sales are stored in PostgreSQL. Each business account can only access its own records. Use a unique password for this MVP.</div>
+      <div class="auth-privacy">Your account and sales are stored in PostgreSQL. Each business account can only access its own records. You may use your email address as your password, though a unique password is safer.</div>
     </div>
   </section>
   <div class="app-shell hidden" id="appShell">
@@ -544,12 +549,24 @@
         $("nameField").classList.toggle("hidden", !registering);
         $("authName").required = registering;
         $("authPassword").autocomplete = registering ? "new-password" : "current-password";
+        $("authPassword").minLength = registering && $("authPassword").value !== $("authEmail").value.trim() ? 10 : 0;
         $("authTitle").textContent = registering ? "Create your business account" : "Welcome back";
         $("authSubtitle").textContent = registering ? "Start securely storing your shop's sales and insights." : "Sign in to see your business performance.";
         $("authSubmit").textContent = registering ? "Create account" : "Sign in securely";
         $("loginTab").classList.toggle("active", !registering);
         $("registerTab").classList.toggle("active", registering);
         $("authError").classList.remove("show");
+      }
+
+      function updatePasswordMinimum() {
+        $("authPassword").minLength = app.authMode === "register" &&
+          $("authPassword").value !== $("authEmail").value.trim() ? 10 : 0;
+      }
+
+      function setPasswordVisibility(visible) {
+        $("authPassword").type = visible ? "text" : "password";
+        $("passwordVisibility").setAttribute("aria-label", visible ? "Hide password" : "Show password");
+        $("passwordVisibility").setAttribute("aria-pressed", String(visible));
       }
 
       async function loadServerSales() {
@@ -588,6 +605,12 @@
       function bindAuthentication() {
         $("loginTab").addEventListener("click", () => setAuthMode("login"));
         $("registerTab").addEventListener("click", () => setAuthMode("register"));
+        $("authEmail").addEventListener("input", updatePasswordMinimum);
+        $("authPassword").addEventListener("input", updatePasswordMinimum);
+        $("passwordVisibility").addEventListener("click", () => {
+          setPasswordVisibility($("authPassword").type === "password");
+          $("authPassword").focus();
+        });
         $("authForm").addEventListener("submit", async (event) => {
           event.preventDefault();
           $("authError").classList.remove("show");
@@ -603,6 +626,7 @@
             const endpoint = app.authMode === "register" ? "/api/auth/register" : "/api/auth/login";
             const result = await apiRequest(endpoint, { method: "POST", body });
             $("authForm").reset();
+            setPasswordVisibility(false);
             await enterApp(result.user);
           } catch (error) {
             showAuthError(error.message);

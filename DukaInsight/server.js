@@ -13,6 +13,8 @@ const { rateLimit } = require("express-rate-limit");
 const { Pool } = require("pg");
 const { MAX_ROWS, validateSalesRows } = require("./lib/validation");
 const { getAdminConfig } = require("./lib/admin-config");
+const { isAllowedOrigin } = require("./lib/request-origin");
+const { meetsPasswordMinimum } = require("./lib/password-policy");
 
 const PORT = Number(process.env.PORT || 3000);
 const SESSION_SECRET = process.env.SESSION_SECRET || "";
@@ -41,7 +43,8 @@ app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false 
 app.use(express.json({ limit: "2mb", strict: true }));
 app.use((req, res, next) => {
   const origin = req.get("origin");
-  if (origin && origin !== req.protocol + "://" + req.get("host")) {
+  const forwardedHost = isProduction ? req.get("x-forwarded-host") : "";
+  if (!isAllowedOrigin(origin, req.get("host"), forwardedHost, req.protocol, isProduction)) {
     return res.status(403).json({ error: "Cross-origin requests are not allowed." });
   }
   next();
@@ -175,11 +178,14 @@ app.get("/api/health", asyncRoute(async (req, res) => {
 app.post("/api/auth/register", authLimiter, asyncRoute(async (req, res) => {
   const body = req.body || {};
   const name = typeof body.name === "string" ? body.name.trim() : "";
-  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  const emailInput = typeof body.email === "string" ? body.email.trim() : "";
+  const email = emailInput.toLowerCase();
   const password = typeof body.password === "string" ? body.password : "";
   if (!name || name.length > 100) return res.status(400).json({ error: "Enter your name (up to 100 characters)." });
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return res.status(400).json({ error: "Enter a valid email address." });
-  if (password.length < 10 || Buffer.byteLength(password, "utf8") > 72) return res.status(400).json({ error: "Use a password of at least 10 characters and no more than 72 bytes." });
+  if (!meetsPasswordMinimum(password, emailInput, 10) || Buffer.byteLength(password, "utf8") > 72) {
+    return res.status(400).json({ error: "Use a password of at least 10 characters (or exactly your email address), and no more than 72 bytes." });
+  }
   const passwordHash = await bcrypt.hash(password, 12);
   let result;
   try {
@@ -335,6 +341,7 @@ app.delete("/api/sales", requireUser, asyncRoute(async (req, res) => {
   res.json({ deleted: result.rowCount });
 }));
 
+app.use("/assets", express.static(path.join(__dirname, "assets")));
 app.get("/", (req, res) => res.sendFile(path.join(__dirname, "index.html")));
 app.get("/favicon.ico", (req, res) => res.status(204).end());
 app.use("/api", (req, res) => res.status(404).json({ error: "API endpoint not found." }));
