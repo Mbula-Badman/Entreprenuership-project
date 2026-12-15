@@ -23,6 +23,8 @@ const adminConfig = getAdminConfig(process.env);
 const ADMIN_EMAIL = adminConfig ? adminConfig.email : "";
 const ADMIN_PASSWORD = adminConfig ? adminConfig.password : "";
 const isProduction = process.env.NODE_ENV === "production";
+const isVercel = process.env.VERCEL === "1";
+const trustsProxy = isProduction || isVercel;
 
 if (!DATABASE_URL) throw new Error("DATABASE_URL is required. Copy .env.example to .env and configure PostgreSQL.");
 if (SESSION_SECRET.length < 32) throw new Error("SESSION_SECRET must contain at least 32 characters.");
@@ -38,12 +40,12 @@ const app = express();
 const PgSessionStore = connectPgSimple(session);
 
 app.disable("x-powered-by");
-if (isProduction) app.set("trust proxy", 1);
+if (trustsProxy) app.set("trust proxy", 1);
 app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
 app.use(express.json({ limit: "2mb", strict: true }));
 app.use((req, res, next) => {
   const origin = req.get("origin");
-  const forwardedHost = isProduction ? req.get("x-forwarded-host") : "";
+  const forwardedHost = trustsProxy ? req.get("x-forwarded-host") : "";
   if (!isAllowedOrigin(origin, req.get("host"), forwardedHost, req.protocol, isProduction)) {
     return res.status(403).json({ error: "Cross-origin requests are not allowed." });
   }
