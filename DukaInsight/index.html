@@ -1,0 +1,1233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123c2d">
+  <title>DukaInsight — Smart sales decisions</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --green-950: #123c2d;
+      --green-900: #164b38;
+      --green-800: #1c6248;
+      --green-700: #287653;
+      --green-100: #e6f4eb;
+      --green-50: #f2f8f3;
+      --ink: #1d2b24;
+      --muted: #78847e;
+      --line: #e8ede9;
+      --canvas: #f6f8f6;
+      --white: #fff;
+      --amber: #a96512;
+      --amber-bg: #fff5e8;
+      --red: #b94141;
+      --red-bg: #fff0ef;
+      --shadow: 0 4px 16px rgba(27, 55, 39, .045);
+      font-family: "DM Sans", sans-serif;
+      color: var(--ink);
+      background: var(--canvas);
+      font-synthesis: none;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; background: var(--canvas); }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .app-shell { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 252px; flex: 0 0 252px; background: var(--green-950); color: #d7e5dc;
+      display: flex; flex-direction: column; padding: 24px 14px 18px; min-height: 100vh;
+    }
+    .brand { display: flex; gap: 11px; align-items: center; padding: 3px 12px 30px; color: white; }
+    .brand-mark { width: 36px; height: 36px; border-radius: 11px; background: #d8f1df; color: var(--green-900); display: grid; place-items: center; }
+    .brand-mark svg { width: 21px; height: 21px; }
+    .brand-name { font: 800 17px Manrope, sans-serif; letter-spacing: -.5px; }
+    .brand-caption { color: #a9c1b2; font-size: 10px; margin-top: 2px; }
+    .nav-label { color: #89a697; font-size: 10px; font-weight: 700; letter-spacing: 1.15px; padding: 0 13px 10px; text-transform: uppercase; }
+    .nav-list { display: grid; gap: 4px; }
+    .nav-item { width: 100%; display: flex; align-items: center; gap: 12px; color: #c1d1c8; background: transparent; border: 0; border-radius: 8px; padding: 10px 12px; text-align: left; font-size: 13px; transition: .15s ease; }
+    .nav-item:hover { background: rgba(255,255,255,.07); color: white; }
+    .nav-item.active { background: #235b43; color: white; font-weight: 600; }
+    .nav-item svg { width: 17px; height: 17px; opacity: .9; flex: none; }
+    .sidebar-bottom { margin-top: auto; }
+    .privacy-box { border: 1px solid rgba(222,239,228,.16); background: rgba(255,255,255,.045); padding: 13px; border-radius: 9px; font-size: 11px; line-height: 1.55; color: #b5c9be; }
+    .privacy-box strong { display: flex; gap: 7px; color: #e5f1e9; margin-bottom: 5px; font-size: 11px; }
+    .privacy-box svg { width: 14px; height: 14px; }
+    .main { flex: 1; min-width: 0; }
+    .topbar { height: 72px; background: white; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; padding: 0 34px; }
+    .topbar-left { display: flex; gap: 12px; align-items: center; }
+    .mobile-brand { display: none; }
+    .breadcrumb { color: var(--muted); font-size: 12px; }
+    .breadcrumb strong { color: var(--ink); font-weight: 600; }
+    .top-actions { display: flex; gap: 10px; align-items: center; }
+    .data-status { display: flex; align-items: center; gap: 7px; color: #66746b; font-size: 11px; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #a9b5ad; }
+    .status-dot.ready { background: #3aa66c; box-shadow: 0 0 0 3px #e6f4eb; }
+    .content { max-width: 1510px; margin: 0 auto; padding: 29px 34px 45px; }
+    .page { display: none; }
+    .page.active { display: block; }
+    .page-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 22px; }
+    h1 { font: 700 24px Manrope, sans-serif; letter-spacing: -.65px; margin: 0; color: #1b2d23; }
+    .subheading { font-size: 12px; color: var(--muted); margin: 7px 0 0; line-height: 1.5; }
+    .heading-actions { display: flex; gap: 9px; align-items: center; }
+    .btn { border: 1px solid #dfe7e1; border-radius: 7px; background: white; color: #36463b; padding: 9px 13px; font-size: 12px; font-weight: 600; display: inline-flex; gap: 8px; align-items: center; justify-content: center; transition: .15s ease; }
+    .btn:hover { border-color: #b9c9bd; background: #fbfdfb; }
+    .btn svg { width: 15px; height: 15px; }
+    .btn.primary { color: white; border-color: var(--green-800); background: var(--green-800); }
+    .btn.primary:hover { background: var(--green-900); }
+    .btn.soft { color: var(--green-800); border-color: #d8ebde; background: var(--green-50); }
+    .btn.danger { color: var(--red); }
+    .filters { display: flex; flex-wrap: wrap; align-items: end; gap: 11px; background: white; border: 1px solid var(--line); border-radius: 9px; padding: 12px 14px; margin-bottom: 17px; box-shadow: var(--shadow); }
+    .filter-field { display: grid; gap: 5px; min-width: 145px; }
+    .filter-field label { color: #77837c; font-size: 10px; font-weight: 600; }
+    .filter-field input, .filter-field select, .control { height: 34px; border: 1px solid #e1e8e3; border-radius: 6px; padding: 0 9px; background: white; color: #34443a; outline: none; font-size: 11px; }
+    .filter-field input:focus, .filter-field select:focus, .control:focus, textarea:focus { border-color: #78a98a; box-shadow: 0 0 0 3px rgba(67,145,91,.1); }
+    .filter-clear { color: var(--green-800); border: 0; background: none; font-size: 11px; font-weight: 600; padding: 8px 4px; }
+    .grid { display: grid; gap: 14px; }
+    .kpi-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-bottom: 15px; }
+    .card { background: white; border: 1px solid var(--line); border-radius: 9px; box-shadow: var(--shadow); min-width: 0; }
+    .kpi-card { padding: 16px 16px 14px; min-height: 112px; }
+    .kpi-top { display: flex; justify-content: space-between; align-items: center; color: #758179; font-size: 10px; font-weight: 600; gap: 5px; }
+    .kpi-icon { width: 26px; height: 26px; display: grid; place-items: center; background: var(--green-50); color: var(--green-800); border-radius: 7px; }
+    .kpi-icon svg { width: 14px; height: 14px; }
+    .kpi-value { font: 700 20px Manrope, sans-serif; letter-spacing: -.7px; margin-top: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kpi-value.compact { font-size: 18px; }
+    .kpi-note { margin-top: 4px; color: #8b9690; font-size: 10px; }
+    .chart-grid { grid-template-columns: 1.55fr 1fr; margin-bottom: 15px; }
+    .chart-card { padding: 17px 18px 14px; height: 300px; }
+    .chart-title-row { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; margin-bottom: 14px; }
+    .card-title { font: 700 13px Manrope, sans-serif; color: #26382c; margin: 0; }
+    .card-subtitle { margin: 4px 0 0; font-size: 10px; color: #8a958e; }
+    .chart-wrap { height: 218px; position: relative; }
+    .period-select { border: 1px solid #e5ebe6; border-radius: 6px; color: #5e6d63; background: white; font-size: 10px; padding: 6px 8px; }
+    .lower-grid { grid-template-columns: 1.2fr 1fr; margin-bottom: 15px; }
+    .table-card { padding: 17px 18px 10px; overflow: hidden; }
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; min-width: 470px; font-size: 11px; }
+    th { text-align: left; color: #849087; font-size: 9px; font-weight: 600; letter-spacing: .35px; text-transform: uppercase; padding: 11px 9px; border-bottom: 1px solid #edf0ed; white-space: nowrap; }
+    td { padding: 11px 9px; border-bottom: 1px solid #f0f2f0; color: #47564c; white-space: nowrap; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .product-cell { display: flex; align-items: center; gap: 9px; font-weight: 600; color: #304136; }
+    .product-avatar { width: 27px; height: 27px; display: grid; place-items: center; border-radius: 7px; color: #357550; background: #edf6ef; font-size: 10px; font-weight: 700; }
+    .positive { color: #258052; }
+    .negative { color: var(--red); }
+    .muted { color: #87928a; }
+    .summary-card { padding: 17px 18px; }
+    .summary-copy { font-size: 11px; color: #637168; line-height: 1.7; margin: 12px 0 0; }
+    .summary-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 13px; }
+    .chip { font-size: 9px; font-weight: 600; padding: 5px 8px; border-radius: 20px; color: #36734f; background: #edf6ef; }
+    .chip.neutral { background: #f2f4f2; color: #69766d; }
+    .empty-state { text-align: center; padding: 47px 24px; color: #7d8a81; }
+    .empty-icon { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; margin: 0 auto 15px; background: var(--green-50); color: var(--green-800); }
+    .empty-icon svg { width: 23px; height: 23px; }
+    .empty-state h2 { font: 700 16px Manrope, sans-serif; color: #35483a; margin: 0; }
+    .empty-state p { font-size: 11px; line-height: 1.7; max-width: 390px; margin: 8px auto 17px; }
+    .import-grid { grid-template-columns: 1fr 1fr; align-items: stretch; }
+    .panel { padding: 20px; }
+    .panel h2 { font: 700 14px Manrope, sans-serif; margin: 0 0 6px; }
+    .panel > p { font-size: 11px; color: var(--muted); line-height: 1.6; margin: 0 0 16px; }
+    .drop-zone { border: 1px dashed #b6cbbd; border-radius: 8px; padding: 22px 18px; background: #fbfdfb; display: flex; align-items: center; gap: 13px; }
+    .drop-icon { background: #edf6ef; color: var(--green-800); width: 38px; height: 38px; display: grid; place-items: center; border-radius: 9px; flex: none; }
+    .drop-icon svg { width: 19px; height: 19px; }
+    .drop-copy { flex: 1; min-width: 0; }
+    .drop-copy strong { display: block; color: #35463b; font-size: 11px; }
+    .drop-copy span { display: block; margin-top: 4px; font-size: 10px; color: #849087; }
+    .paste-label { font-size: 10px; font-weight: 600; color: #647168; display: block; margin: 16px 0 7px; }
+    textarea { width: 100%; min-height: 130px; resize: vertical; border: 1px solid #e0e8e2; border-radius: 7px; padding: 10px; color: #405047; font-size: 11px; line-height: 1.6; outline: none; }
+    .import-actions { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .helper-note { background: #f4f8f4; color: #64736a; padding: 11px 12px; border-radius: 7px; margin-top: 14px; font-size: 10px; line-height: 1.6; }
+    .helper-note strong { color: #3b5745; }
+    .error-box { display: none; margin-top: 14px; padding: 12px; border: 1px solid #f3d9d5; border-radius: 7px; background: var(--red-bg); color: #91433e; font-size: 10px; line-height: 1.6; max-height: 170px; overflow: auto; }
+    .error-box.show { display: block; }
+    .preview-card { margin-top: 16px; }
+    .preview-head { padding: 15px 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); }
+    .preview-status { font-size: 10px; color: #718078; }
+    .table-empty { color: #849087; font-size: 11px; padding: 22px 8px; }
+    .analysis-grid { grid-template-columns: 1fr; }
+    .table-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 7px; }
+    .rank { color: #8a978e; width: 25px; display: inline-block; font-weight: 500; }
+    .margin-pill { border-radius: 20px; padding: 4px 7px; background: #eef6f0; color: #378153; font-size: 9px; font-weight: 600; }
+    .margin-pill.low { background: #fff2e4; color: #a6691c; }
+    .trend-controls { display: flex; gap: 8px; align-items: center; }
+    .wide-chart { height: 340px; padding: 20px; }
+    .wide-chart .chart-wrap { height: 266px; }
+    .forecast-banner { background: linear-gradient(110deg, #123c2d, #276b4a); color: white; border-radius: 10px; padding: 19px 22px; display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 15px; }
+    .forecast-banner .eyebrow { font-size: 9px; text-transform: uppercase; letter-spacing: 1px; color: #b6d6c1; font-weight: 700; }
+    .forecast-banner h2 { font: 700 23px Manrope, sans-serif; margin: 6px 0 3px; }
+    .forecast-banner p { font-size: 10px; color: #d0e3d6; margin: 0; }
+    .forecast-estimate { text-align: right; }
+    .forecast-estimate span { display: block; color: #bbd7c3; font-size: 10px; }
+    .forecast-estimate strong { display: block; font: 700 21px Manrope,sans-serif; margin-top: 4px; }
+    .notice { padding: 11px 13px; background: var(--amber-bg); border: 1px solid #f0e2c8; border-radius: 7px; color: #8a672d; font-size: 10px; line-height: 1.6; margin-top: 13px; }
+    .recommendation-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .recommendation { padding: 16px; display: flex; gap: 12px; }
+    .rec-icon { width: 32px; height: 32px; flex: none; border-radius: 9px; display: grid; place-items: center; color: #36754e; background: #edf6ef; }
+    .rec-icon svg { width: 16px; height: 16px; }
+    .rec-body { min-width: 0; }
+    .rec-tag { display: inline-block; color: #668070; font-size: 9px; font-weight: 600; margin-bottom: 5px; }
+    .rec-body h3 { font: 700 12px Manrope,sans-serif; margin: 0; color: #304237; }
+    .rec-body p { font-size: 10px; line-height: 1.6; color: #748078; margin: 6px 0 0; }
+    .report-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+    .report-controls .filter-field { min-width: 160px; }
+    .report-summary-grid { grid-template-columns: repeat(4, minmax(0,1fr)); margin: 16px 0; }
+    .report-summary { padding: 14px 16px; }
+    .report-summary span { display: block; font-size: 10px; color: #7b8880; }
+    .report-summary strong { display: block; font: 700 17px Manrope,sans-serif; margin-top: 8px; }
+    .settings-grid { grid-template-columns: 1.2fr 1fr; }
+    .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 13px 0; border-bottom: 1px solid #eff2ef; font-size: 11px; }
+    .setting-row:last-child { border-bottom: 0; }
+    .setting-row strong { display: block; color: #3b4b40; font-size: 11px; }
+    .setting-row span { display: block; color: #87928a; font-size: 10px; margin-top: 4px; line-height: 1.5; }
+    .toast { position: fixed; right: 22px; bottom: 22px; background: #173d2e; color: white; padding: 12px 16px; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.15); font-size: 11px; z-index: 20; opacity: 0; transform: translateY(8px); transition: .2s ease; pointer-events: none; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .mobile-menu { display: none; border: 0; background: none; color: var(--green-900); padding: 5px; }
+    .mobile-menu svg { width: 20px; height: 20px; }
+    .mobile-overlay { display: none; }
+    .footnote { color: #87928a; font-size: 9px; line-height: 1.6; margin: 13px 0 0; }
+    .hidden { display: none !important; }
+    .auth-screen { min-height: 100vh; display: grid; place-items: center; padding: 25px; background: radial-gradient(circle at 20% 5%, #e5f1e7, transparent 38%), #f5f8f5; }
+    .auth-card { width: min(440px, 100%); background: white; border: 1px solid var(--line); border-radius: 13px; box-shadow: 0 16px 55px rgba(27,55,39,.1); padding: 30px; }
+    .auth-brand { display: flex; align-items: center; gap: 11px; color: var(--green-950); font: 800 18px Manrope,sans-serif; margin-bottom: 27px; }
+    .auth-card h1 { font-size: 21px; }
+    .auth-card .subheading { margin-bottom: 19px; }
+    .auth-tabs { display: flex; gap: 4px; background: #f2f5f2; padding: 4px; border-radius: 8px; margin-bottom: 17px; }
+    .auth-tab { flex: 1; background: transparent; border: 0; border-radius: 6px; padding: 8px; color: #78847c; font-size: 11px; font-weight: 600; }
+    .auth-tab.active { background: white; color: var(--green-900); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    .auth-field { display: grid; gap: 6px; margin: 12px 0; }
+    .auth-field label { color: #657369; font-size: 10px; font-weight: 600; }
+    .auth-field input { border: 1px solid #dfe7e1; border-radius: 7px; padding: 10px 11px; outline: none; font-size: 12px; }
+    .auth-field input:focus { border-color: #78a98a; box-shadow: 0 0 0 3px rgba(67,145,91,.1); }
+    .auth-submit { width: 100%; margin-top: 9px; padding: 11px; }
+    .auth-error { display: none; padding: 10px; background: var(--red-bg); color: #91433e; border-radius: 7px; font-size: 10px; line-height: 1.6; margin-bottom: 12px; }
+    .auth-error.show { display: block; }
+    .auth-privacy { border-top: 1px solid #eff2ef; padding-top: 13px; margin-top: 17px; color: #7d8981; font-size: 10px; line-height: 1.6; }
+    .account-label { color: #56665b; font-size: 10px; font-weight: 600; }
+    @media (max-width: 1250px) {
+      .kpi-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
+      .content { padding-left: 25px; padding-right: 25px; }
+    }
+    @media (max-width: 900px) {
+      .sidebar { width: 220px; flex-basis: 220px; }
+      .chart-grid, .lower-grid { grid-template-columns: 1fr; }
+      .chart-card { height: 285px; }
+      .chart-wrap { height: 205px; }
+      .content { padding: 24px 20px 35px; }
+      .topbar { padding: 0 20px; }
+    }
+    @media (max-width: 680px) {
+      .sidebar { position: fixed; z-index: 31; top: 0; left: 0; bottom: 0; width: 260px; transform: translateX(-105%); transition: transform .2s ease; box-shadow: 12px 0 30px rgba(0,0,0,.16); }
+      .sidebar.open { transform: translateX(0); }
+      .mobile-overlay.show { display: block; position: fixed; inset: 0; background: rgba(14,32,22,.35); z-index: 30; }
+      .mobile-menu { display: inline-flex; }
+      .mobile-brand { display: inline-flex; gap: 8px; align-items: center; font: 800 14px Manrope,sans-serif; color: var(--green-950); }
+      .mobile-brand .brand-mark { width: 29px; height: 29px; }
+      .breadcrumb { display: none; }
+      .topbar { height: 60px; padding: 0 15px; }
+      .data-status { font-size: 0; }
+      .data-status .status-dot { margin-right: 0; }
+      .top-actions .btn { padding: 8px 9px; font-size: 10px; }
+      .content { padding: 20px 14px 30px; }
+      .page-heading { margin-bottom: 17px; }
+      h1 { font-size: 21px; }
+      .page-heading { flex-direction: column; gap: 13px; }
+      .heading-actions { width: 100%; }
+      .filters { gap: 8px; padding: 11px; }
+      .filter-field { flex: 1; min-width: calc(50% - 8px); }
+      .filter-field input, .filter-field select { width: 100%; }
+      .filter-clear { margin-left: auto; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px; }
+      .kpi-card { min-height: 105px; padding: 13px; }
+      .kpi-value { font-size: 17px; }
+      .kpi-value.compact { font-size: 15px; }
+      .kpi-top { font-size: 9px; }
+      .kpi-icon { width: 23px; height: 23px; }
+      .chart-grid, .lower-grid { gap: 10px; margin-bottom: 10px; }
+      .chart-card { padding: 14px; height: 270px; }
+      .chart-wrap { height: 194px; }
+      .table-card, .summary-card { padding: 14px; }
+      .import-grid, .settings-grid, .recommendation-grid { grid-template-columns: 1fr; }
+      .panel { padding: 15px; }
+      .drop-zone { flex-wrap: wrap; }
+      .drop-zone .btn { width: 100%; }
+      .wide-chart { height: 310px; padding: 14px; }
+      .wide-chart .chart-wrap { height: 235px; }
+      .forecast-banner { align-items: flex-start; flex-direction: column; padding: 17px; }
+      .forecast-estimate { text-align: left; }
+      .report-summary-grid { grid-template-columns: repeat(2,1fr); gap: 9px; }
+      .report-summary { padding: 12px; }
+      .report-summary strong { font-size: 15px; }
+      .auth-card { padding: 23px 20px; }
+      .account-label { display: none; }
+    }
+    @media print {
+      body { background: white; }
+      .sidebar, .topbar, .heading-actions, .filters, .report-controls, .toast, .no-print { display: none !important; }
+      .main { width: 100%; }
+      .content { padding: 0; max-width: none; }
+      .page { display: none !important; }
+      #page-reports { display: block !important; }
+      .card { box-shadow: none; break-inside: avoid; }
+      .report-summary-grid { grid-template-columns: repeat(4,1fr); }
+      h1 { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <section class="auth-screen" id="authScreen">
+    <div class="auth-card">
+      <div class="auth-brand"><div class="brand-mark"><svg viewBox="0 0 24 24" fill="none"><path d="M4 19V9.5L12 5l8 4.5V19M8 19v-5h8v5M3 19h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>DukaInsight</div>
+      <h1 id="authTitle">Welcome back</h1>
+      <p class="subheading" id="authSubtitle">Sign in to see your business performance.</p>
+      <div class="auth-tabs"><button class="auth-tab active" id="loginTab" type="button">Sign in</button><button class="auth-tab" id="registerTab" type="button">Create account</button></div>
+      <form id="authForm">
+        <div class="auth-error" id="authError" role="alert"></div>
+        <div class="auth-field hidden" id="nameField"><label for="authName">Your name</label><input id="authName" name="name" autocomplete="name" maxlength="100"></div>
+        <div class="auth-field"><label for="authEmail">Email address</label><input id="authEmail" name="email" type="email" autocomplete="email" required maxlength="254"></div>
+        <div class="auth-field"><label for="authPassword">Password</label><input id="authPassword" name="password" type="password" autocomplete="current-password" required minlength="10" maxlength="72"></div>
+        <button class="btn primary auth-submit" id="authSubmit" type="submit">Sign in securely</button>
+      </form>
+      <div class="auth-privacy">Your account and sales are stored in PostgreSQL. Each business account can only access its own records. Use a unique password for this MVP.</div>
+    </div>
+  </section>
+  <div class="app-shell hidden" id="appShell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 19V9.5L12 5l8 4.5V19M8 19v-5h8v5M3 19h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 10h.01M12 10h.01M15 10h.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></div>
+        <div><div class="brand-name">DukaInsight</div><div class="brand-caption">Smart decisions for your duka</div></div>
+      </div>
+      <div class="nav-label">Workspace</div>
+      <nav class="nav-list" aria-label="Main navigation">
+        <button class="nav-item active" data-page="dashboard"><svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="3.5" width="7" height="4" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/></svg>Dashboard</button>
+        <button class="nav-item" data-page="import"><svg viewBox="0 0 24 24" fill="none"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Import data</button>
+        <button class="nav-item" data-page="products"><svg viewBox="0 0 24 24" fill="none"><path d="m12 3 8.5 4.5v9L12 21l-8.5-4.5v-9L12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m3.8 7.7 8.2 4.5 8.2-4.5M12 12.2V21" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>Product analysis</button>
+        <button class="nav-item" data-page="trends"><svg viewBox="0 0 24 24" fill="none"><path d="M4 19V5m0 14h16M7 15l4-4 3 2 5-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 7h3v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Sales trends</button>
+        <button class="nav-item" data-page="forecasts"><svg viewBox="0 0 24 24" fill="none"><path d="M4 18.5 9 13l3 2.5L20 7m-5 0h5v5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 4v16h16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Forecasts</button>
+        <button class="nav-item" data-page="recommendations"><svg viewBox="0 0 24 24" fill="none"><path d="M9 18h6m-5 3h4m-2-19a7 7 0 0 0-4 12.75c.6.4 1 1.05 1 1.75h6c0-.7.4-1.35 1-1.75A7 7 0 0 0 12 2Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Recommendations</button>
+        <button class="nav-item" data-page="reports"><svg viewBox="0 0 24 24" fill="none"><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-11A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1.5-1.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M14 4v4h4M8 13h8M8 16.5h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Reports</button>
+      </nav>
+      <div class="nav-label" style="margin-top:27px">Preferences</div>
+      <nav class="nav-list" aria-label="Preferences">
+        <button class="nav-item" data-page="settings"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.7"/><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 1 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 1 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 1 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Settings</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="privacy-box"><strong><svg viewBox="0 0 24 24" fill="none"><path d="M12 3 5 6v5c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V6l-7-3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Your account is private</strong>Your sales are stored in PostgreSQL and scoped to your account. Analytics run in this browser.</div>
+      </div>
+    </aside>
+    <div class="mobile-overlay" id="mobileOverlay"></div>
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu" id="mobileMenu" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+          <div class="mobile-brand"><div class="brand-mark"><svg viewBox="0 0 24 24" fill="none"><path d="M4 19V9.5L12 5l8 4.5V19M8 19v-5h8v5M3 19h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>DukaInsight</div>
+          <div class="breadcrumb">Workspace <span style="padding:0 7px;color:#b1bbb4">/</span><strong id="breadcrumbCurrent">Dashboard</strong></div>
+        </div>
+        <div class="top-actions">
+          <span class="account-label" id="accountName"></span>
+          <div class="data-status"><span class="status-dot" id="statusDot"></span><span id="statusText">No data loaded</span></div>
+          <button class="btn" id="logoutButton" title="Sign out">Sign out</button>
+          <button class="btn primary" data-go="import"><svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14m-7-7h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Import sales</button>
+        </div>
+      </header>
+      <div class="content">
+        <section class="page active" id="page-dashboard">
+          <div id="dashboardEmpty" class="card empty-state hidden">
+            <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M4 19V9.5L12 5l8 4.5V19M8 19v-5h8v5M3 19h18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <h2>Your business story starts here</h2><p>Import your sales records or load our Kenyan retail demo to see revenue, product profitability and trends come to life.</p>
+            <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap"><button class="btn primary" data-go="import">Import sales data</button><button class="btn soft" id="emptyDemo">Explore demo data</button></div>
+          </div>
+          <div id="dashboardContent">
+            <div class="page-heading"><div><h1>Business overview</h1><p class="subheading">A clear view of how your shop is performing.</p></div><div class="heading-actions"><button class="btn" id="dashboardExport"><svg viewBox="0 0 24 24" fill="none"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 17v3h14v-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Export overview</button></div></div>
+            <div class="filters" id="dashboardFilters">
+              <div class="filter-field"><label for="filterFrom">From date</label><input id="filterFrom" type="date"></div>
+              <div class="filter-field"><label for="filterTo">To date</label><input id="filterTo" type="date"></div>
+              <div class="filter-field"><label for="filterProduct">Product</label><select id="filterProduct"><option value="">All products</option></select></div>
+              <div class="filter-field"><label for="filterCategory">Category</label><select id="filterCategory"><option value="">All categories</option></select></div>
+              <button class="filter-clear" id="clearFilters">Clear filters</button>
+            </div>
+            <div class="grid kpi-grid" id="kpiGrid"></div>
+            <div class="grid chart-grid">
+              <article class="card chart-card"><div class="chart-title-row"><div><h2 class="card-title">Revenue &amp; gross profit</h2><p class="card-subtitle">Monthly performance over time · KES</p></div><span class="chip neutral">By month</span></div><div class="chart-wrap"><canvas id="overviewChart" aria-label="Monthly revenue and gross profit chart"></canvas></div></article>
+              <article class="card chart-card"><div class="chart-title-row"><div><h2 class="card-title">Top products by revenue</h2><p class="card-subtitle">Your five biggest revenue drivers · KES</p></div></div><div class="chart-wrap"><canvas id="topRevenueChart" aria-label="Top products by revenue chart"></canvas></div></article>
+            </div>
+            <div class="grid lower-grid">
+              <article class="card table-card"><div class="chart-title-row"><div><h2 class="card-title">Most profitable products</h2><p class="card-subtitle">Ranked by gross profit, not sales volume</p></div><button class="filter-clear" data-go="products">View all</button></div><div class="table-wrap" id="topProfitTable"></div></article>
+              <article class="card summary-card"><h2 class="card-title">Business snapshot</h2><p class="card-subtitle">A quick read of your selected period</p><div id="businessSummary"></div></article>
+            </div>
+            <article class="card table-card"><div class="chart-title-row"><div><h2 class="card-title">Recent transactions</h2><p class="card-subtitle">Latest sales in the selected period</p></div><span class="chip neutral" id="transactionCount">0 records</span></div><div class="table-wrap" id="recentTable"></div></article>
+          </div>
+        </section>
+
+        <section class="page" id="page-import">
+          <div class="page-heading"><div><h1>Import your sales data</h1><p class="subheading">Bring in a CSV and get a clearer picture of your shop's performance.</p></div><div class="heading-actions"><button class="btn" id="downloadTemplate"><svg viewBox="0 0 24 24" fill="none"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 17v3h14v-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Sample CSV template</button></div></div>
+          <div class="grid import-grid">
+            <article class="card panel"><h2>Upload a CSV file</h2><p>Choose a spreadsheet exported as CSV. We'll check every row before adding it to your analysis.</p>
+              <div class="drop-zone"><div class="drop-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="drop-copy"><strong id="fileName">Select a CSV file to begin</strong><span>CSV format · Maximum 10 MB</span></div><label class="btn" for="csvFile">Browse files</label><input type="file" id="csvFile" accept=".csv,text/csv" class="hidden"></div>
+              <label class="paste-label" for="csvPaste">Or paste CSV rows</label><textarea id="csvPaste" spellcheck="false" placeholder="date,product,category,quantity,unit_price,unit_cost&#10;2026-10-01,Unga,Food,10,150,120"></textarea>
+              <div class="import-actions"><button class="btn" id="previewPaste">Preview pasted data</button><button class="btn soft" id="loadDemo">Load Kenyan demo data</button></div>
+              <div class="error-box" id="importErrors" role="alert"></div>
+              <div class="helper-note"><strong>Required columns:</strong> date, product, category, quantity, unit_price, unit_cost.<br><strong>All calculations are in KES.</strong> CSV validation and analytics run in your browser; accepted sales are saved to your PostgreSQL account.</div>
+            </article>
+            <article class="card panel"><h2>Keep your records consistent</h2><p>One row per product sale. Use the actual unit cost at the time of sale for a useful gross profit estimate.</p>
+              <div style="display:grid;gap:9px">
+                <div class="setting-row"><div><strong>date</strong><span>Sale date in YYYY-MM-DD format</span></div><span class="chip neutral">Required</span></div>
+                <div class="setting-row"><div><strong>product</strong><span>Item name, e.g. Unga or Bar soap</span></div><span class="chip neutral">Required</span></div>
+                <div class="setting-row"><div><strong>category</strong><span>Group, e.g. Food or Household</span></div><span class="chip neutral">Required</span></div>
+                <div class="setting-row"><div><strong>quantity</strong><span>Units sold; must be more than zero</span></div><span class="chip neutral">Number</span></div>
+                <div class="setting-row"><div><strong>unit_price / unit_cost</strong><span>Per-unit amounts in Kenyan Shillings</span></div><span class="chip neutral">KES</span></div>
+              </div>
+              <div class="helper-note"><strong>Revenue</strong> is the selling price multiplied by units sold. <strong>Gross profit</strong> is revenue less cost of goods sold (COGS). It does not include rent, wages, tax, or other operating expenses.</div>
+            </article>
+          </div>
+          <article class="card preview-card"><div class="preview-head"><div><h2 class="card-title">Import preview</h2><div class="preview-status" id="previewStatus">Choose a file or paste records to preview them here.</div></div><button class="btn primary hidden" id="confirmImport">Use valid records</button></div><div class="table-wrap" id="previewTable"><div class="table-empty">Your preview will appear here. Invalid rows are reported and never silently discarded.</div></div></article>
+        </section>
+
+        <section class="page" id="page-products">
+          <div class="page-heading"><div><h1>Product analysis</h1><p class="subheading">See what each product contributes to your shop's gross profit.</p></div></div>
+          <div id="productsEmpty" class="card empty-state hidden"></div>
+          <div id="productsContent" class="grid analysis-grid">
+            <article class="card table-card"><div class="table-toolbar"><div><h2 class="card-title">Product profitability</h2><p class="card-subtitle">Ranked by gross profit · values in KES</p></div><button class="btn" id="exportProducts">Export CSV</button></div><div class="table-wrap" id="productAnalysisTable"></div><p class="footnote">Gross profit = sales revenue − cost of goods sold. Gross profit margin is shown as a percentage of revenue. Operating expenses are not included.</p></article>
+            <article class="card chart-card" style="height:320px"><div class="chart-title-row"><div><h2 class="card-title">Revenue vs gross profit</h2><p class="card-subtitle">Comparing product sales value and profitability</p></div></div><div class="chart-wrap" style="height:235px"><canvas id="productCompareChart"></canvas></div></article>
+          </div>
+        </section>
+
+        <section class="page" id="page-trends">
+          <div class="page-heading"><div><h1>Sales trends</h1><p class="subheading">Explore revenue and gross profit across your chosen time period.</p></div><div class="trend-controls"><label class="muted" for="trendPeriod" style="font-size:10px">Group by</label><select class="period-select" id="trendPeriod"><option value="day">Day</option><option value="week">Week</option><option value="month" selected>Month</option></select></div></div>
+          <div id="trendsEmpty" class="card empty-state hidden"></div>
+          <div id="trendsContent">
+            <article class="card wide-chart"><div class="chart-title-row"><div><h2 class="card-title" id="trendChartTitle">Revenue and gross profit by month</h2><p class="card-subtitle">Values in KES · Based on imported transactions</p></div><button class="btn" id="exportTrends">Export CSV</button></div><div class="chart-wrap"><canvas id="trendsChart"></canvas></div></article>
+            <div class="grid lower-grid" style="margin-top:15px"><article class="card table-card"><h2 class="card-title">Period breakdown</h2><p class="card-subtitle" style="margin-bottom:8px">All figures in Kenyan Shillings (KES)</p><div class="table-wrap" id="trendTable"></div></article><article class="card summary-card"><h2 class="card-title">Reading your trends</h2><p class="summary-copy" id="trendInsight">Import sales records to see how your business is moving over time.</p><div class="notice">Trends describe recorded sales only. They do not account for stock-outs, inflation, seasonal changes, or other factors unless those are reflected in your data.</div></article></div>
+          </div>
+        </section>
+
+        <section class="page" id="page-forecasts">
+          <div class="page-heading"><div><h1>Revenue forecast</h1><p class="subheading">A simple straight-line estimate based on your monthly revenue history.</p></div></div>
+          <div id="forecastEmpty" class="card empty-state hidden"></div>
+          <div id="forecastContent">
+            <div class="forecast-banner"><div><div class="eyebrow">Next month · estimated revenue</div><h2 id="forecastMonth">—</h2><p>Linear trend estimate from historical monthly revenue</p></div><div class="forecast-estimate"><span>Estimated sales</span><strong id="forecastValue">KES 0.00</strong></div></div>
+            <article class="card wide-chart"><div class="chart-title-row"><div><h2 class="card-title">Historical revenue &amp; trend estimate</h2><p class="card-subtitle">Monthly revenue in KES · Dashed bar indicates an estimate</p></div></div><div class="chart-wrap"><canvas id="forecastChart"></canvas></div></article>
+            <div class="notice" id="forecastNote">The estimate uses ordinary least-squares linear regression on monthly sales. It is a simple statistical trend, not machine learning. Past performance does not guarantee future results.</div>
+            <article class="card table-card" style="margin-top:15px"><h2 class="card-title">How to interpret this estimate</h2><p class="summary-copy">DukaInsight fits a straight line to your historical monthly revenue and extends it one month forward. Keep at least three distinct months of sales records for an estimate to be shown. A straight-line trend cannot account for seasonality, changes in prices, supply disruptions, or changes in customer demand.</p></article>
+          </div>
+        </section>
+
+        <section class="page" id="page-recommendations">
+          <div class="page-heading"><div><h1>Business recommendations</h1><p class="subheading">Practical prompts generated from your sales and gross profit data.</p></div></div>
+          <div id="recommendationsEmpty" class="card empty-state hidden"></div>
+          <div id="recommendationContent"><div class="grid recommendation-grid" id="recommendationGrid"></div><p class="footnote">These rule-based suggestions are prompts for your consideration, not financial guarantees. They reflect only the records currently included in your analysis.</p></div>
+        </section>
+
+        <section class="page" id="page-reports">
+          <div class="page-heading"><div><h1>Business reports</h1><p class="subheading">Review and export sales and profitability reports for your chosen period.</p></div></div>
+          <div class="card panel">
+            <div class="report-controls">
+              <div class="filter-field"><label for="reportFrom">From date</label><input id="reportFrom" type="date"></div>
+              <div class="filter-field"><label for="reportTo">To date</label><input id="reportTo" type="date"></div>
+              <div class="filter-field"><label for="reportType">Report</label><select id="reportType"><option value="monthly">Monthly sales</option><option value="products">Product profitability</option><option value="gross">Gross profit</option><option value="trends">Sales trends</option><option value="forecast">Forecast estimate</option></select></div>
+              <div class="filter-field hidden" id="reportTrendField"><label for="reportTrendPeriod">Trend period</label><select id="reportTrendPeriod"><option value="day">Day</option><option value="week">Week</option><option value="month" selected>Month</option></select></div>
+              <button class="btn primary" id="refreshReport">Generate report</button>
+              <button class="btn" id="reportCsv">Export CSV</button>
+              <button class="btn" id="printReport">Print / Save PDF</button>
+            </div>
+          </div>
+          <div id="reportsEmpty" class="card empty-state hidden"></div>
+          <div id="reportContent">
+            <div class="page-heading" style="margin:18px 0 0"><div><h2 style="font:700 15px Manrope,sans-serif;margin:0" id="reportTitle">Monthly sales report</h2><p class="subheading" id="reportPeriod"></p></div></div>
+            <div class="grid report-summary-grid" id="reportSummary"></div>
+            <article class="card table-card"><div class="table-wrap" id="reportTable"></div><p class="footnote">All values are in KES. Gross profit excludes operating expenses, tax, and other indirect costs. Report generated locally in your browser.</p></article>
+          </div>
+        </section>
+
+        <section class="page" id="page-settings">
+          <div class="page-heading"><div><h1>Settings &amp; data</h1><p class="subheading">Manage this browser session and learn how your information is handled.</p></div></div>
+          <div class="grid settings-grid">
+            <article class="card panel"><h2>Data and privacy</h2><p>Your account and sales are saved in PostgreSQL. This deployment's database location and backups depend on how the server is hosted.</p>
+              <div class="setting-row"><div><strong>Currency</strong><span>All monetary calculations and reports use Kenyan Shillings.</span></div><span class="chip">KES</span></div>
+              <div class="setting-row"><div><strong>Data processing</strong><span>CSV parsing and charts run in this browser. Your account data is stored in PostgreSQL.</span></div><span class="chip">PostgreSQL</span></div>
+              <div class="setting-row"><div><strong>Saved sales records</strong><span id="settingsDataStatus">No records currently loaded.</span></div><span class="chip neutral" id="settingsRecordCount">0 rows</span></div>
+              <div class="import-actions"><button class="btn danger" id="clearData">Clear all sales data</button><button class="btn soft" id="settingsDemo">Load demo data</button></div>
+            </article>
+            <article class="card panel"><h2>About DukaInsight</h2><p>Built to help Kenyan shop owners understand sales performance, product profitability, and business trends.</p>
+              <div class="setting-row"><div><strong>Included in this MVP</strong><span>CSV import, sales analytics, product rankings, linear forecasts, rule-based recommendations, and reports.</span></div></div>
+              <div class="setting-row"><div><strong>Not included yet</strong><span>Multiple branches, subscription payments, M-Pesa, POS integrations, and automatic inventory sync.</span></div></div>
+              <div class="helper-note">For best results, keep your records accurate and include the actual cost per item. Gross profit is not the same as net profit and does not subtract rent, wages, transport, or taxes.</div>
+            </article>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+    (function () {
+      "use strict";
+      const REQUIRED = ["date", "product", "category", "quantity", "unit_price", "unit_cost"];
+      const app = { rows: [], source: "", previewRows: [], previewErrors: [], charts: {}, trendPeriod: "month", authMode: "login", user: null };
+      const $ = (id) => document.getElementById(id);
+      const fmtMoney = (value) => "KES " + Number(value || 0).toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const fmtNumber = (value) => Number(value || 0).toLocaleString("en-KE", { maximumFractionDigits: 2 });
+      const fmtDate = (iso) => {
+        if (!iso) return "—";
+        const parts = iso.split("-").map(Number);
+        const d = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+        return new Intl.DateTimeFormat("en-KE", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }).format(d);
+      };
+      const monthName = (key) => {
+        const [year, month] = key.split("-").map(Number);
+        return new Intl.DateTimeFormat("en-KE", { month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(year, month - 1, 1)));
+      };
+      const esc = (value) => String(value == null ? "" : value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+      const sum = (rows, fn) => rows.reduce((total, row) => total + fn(row), 0);
+      const revenue = (row) => row.quantity * row.unit_price;
+      const cost = (row) => row.quantity * row.unit_cost;
+      const gross = (row) => revenue(row) - cost(row);
+      const margin = (rev, profit) => rev === 0 ? 0 : (profit / rev) * 100;
+      let toastTimer;
+
+      async function apiRequest(url, options) {
+        const request = options || {};
+        const response = await fetch(url, {
+          method: request.method || "GET",
+          credentials: "same-origin",
+          headers: request.body ? { "Content-Type": "application/json" } : {},
+          body: request.body ? JSON.stringify(request.body) : undefined
+        });
+        if (response.status === 204) return null;
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const error = new Error(result.error || "The server could not complete this request.");
+          error.details = Array.isArray(result.details) ? result.details : [];
+          error.status = response.status;
+          throw error;
+        }
+        return result;
+      }
+
+      function showAuthError(message, details) {
+        const box = $("authError");
+        box.innerHTML = [message].concat(details || []).map(esc).join("<br>");
+        box.classList.add("show");
+      }
+
+      function setAuthMode(mode) {
+        app.authMode = mode;
+        const registering = mode === "register";
+        $("nameField").classList.toggle("hidden", !registering);
+        $("authName").required = registering;
+        $("authPassword").autocomplete = registering ? "new-password" : "current-password";
+        $("authTitle").textContent = registering ? "Create your business account" : "Welcome back";
+        $("authSubtitle").textContent = registering ? "Start securely storing your shop's sales and insights." : "Sign in to see your business performance.";
+        $("authSubmit").textContent = registering ? "Create account" : "Sign in securely";
+        $("loginTab").classList.toggle("active", !registering);
+        $("registerTab").classList.toggle("active", registering);
+        $("authError").classList.remove("show");
+      }
+
+      async function loadServerSales() {
+        const result = await apiRequest("/api/sales");
+        app.rows = result.rows;
+        app.source = "PostgreSQL";
+        renderAll();
+      }
+
+      async function enterApp(user) {
+        app.user = user;
+        $("authScreen").classList.add("hidden");
+        $("appShell").classList.remove("hidden");
+        $("accountName").textContent = user.name;
+        clearFilters();
+        await loadServerSales();
+      }
+
+      async function restoreSession() {
+        try {
+          const result = await apiRequest("/api/me");
+          await enterApp(result.user);
+        } catch (error) {
+          if (error.status === 401) {
+            $("authScreen").classList.remove("hidden");
+            $("appShell").classList.add("hidden");
+            return;
+          }
+          $("authScreen").classList.remove("hidden");
+          showAuthError(error.message + " Make sure the PostgreSQL-backed server is running.");
+        }
+      }
+
+      function bindAuthentication() {
+        $("loginTab").addEventListener("click", () => setAuthMode("login"));
+        $("registerTab").addEventListener("click", () => setAuthMode("register"));
+        $("authForm").addEventListener("submit", async (event) => {
+          event.preventDefault();
+          $("authError").classList.remove("show");
+          const button = $("authSubmit");
+          button.disabled = true;
+          button.textContent = "Please wait…";
+          try {
+            const body = {
+              email: $("authEmail").value,
+              password: $("authPassword").value
+            };
+            if (app.authMode === "register") body.name = $("authName").value;
+            const endpoint = app.authMode === "register" ? "/api/auth/register" : "/api/auth/login";
+            const result = await apiRequest(endpoint, { method: "POST", body });
+            $("authForm").reset();
+            await enterApp(result.user);
+          } catch (error) {
+            showAuthError(error.message);
+          } finally {
+            button.disabled = false;
+            button.textContent = app.authMode === "register" ? "Create account" : "Sign in securely";
+          }
+        });
+        $("logoutButton").addEventListener("click", async () => {
+          try {
+            await apiRequest("/api/auth/logout", { method: "POST" });
+            app.user = null;
+            app.rows = [];
+            app.source = "";
+            $("appShell").classList.add("hidden");
+            $("authScreen").classList.remove("hidden");
+            setAuthMode("login");
+          } catch (error) {
+            toast(error.message);
+          }
+        });
+      }
+
+      function toast(message) {
+        const node = $("toast");
+        node.textContent = message;
+        node.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => node.classList.remove("show"), 2800);
+      }
+
+      function setPage(name) {
+        document.querySelectorAll(".page").forEach((page) => page.classList.toggle("active", page.id === "page-" + name));
+        document.querySelectorAll(".nav-item[data-page]").forEach((button) => button.classList.toggle("active", button.dataset.page === name));
+        const active = document.querySelector('.nav-item[data-page="' + name + '"]');
+        $("breadcrumbCurrent").textContent = active ? active.textContent.trim() : "Dashboard";
+        $("sidebar").classList.remove("open");
+        $("mobileOverlay").classList.remove("show");
+        if (name === "reports") renderReports();
+        if (name === "forecasts") renderForecast();
+        if (name === "trends") renderTrends();
+        if (name === "products") renderProducts();
+        if (name === "recommendations") renderRecommendations();
+      }
+
+      function bindNavigation() {
+        document.querySelectorAll(".nav-item[data-page]").forEach((button) => button.addEventListener("click", () => setPage(button.dataset.page)));
+        document.querySelectorAll("[data-go]").forEach((button) => button.addEventListener("click", () => setPage(button.dataset.go)));
+        $("mobileMenu").addEventListener("click", () => { $("sidebar").classList.add("open"); $("mobileOverlay").classList.add("show"); });
+        $("mobileOverlay").addEventListener("click", () => { $("sidebar").classList.remove("open"); $("mobileOverlay").classList.remove("show"); });
+      }
+
+      function selectedRows() {
+        const from = $("filterFrom").value;
+        const to = $("filterTo").value;
+        const product = $("filterProduct").value;
+        const category = $("filterCategory").value;
+        return app.rows.filter((row) =>
+          (!from || row.date >= from) && (!to || row.date <= to) &&
+          (!product || row.product === product) && (!category || row.category === category)
+        );
+      }
+
+      function updateFilterOptions() {
+        const products = [...new Set(app.rows.map((row) => row.product))].sort((a, b) => a.localeCompare(b));
+        const categories = [...new Set(app.rows.map((row) => row.category))].sort((a, b) => a.localeCompare(b));
+        const productValue = $("filterProduct").value;
+        const categoryValue = $("filterCategory").value;
+        $("filterProduct").innerHTML = '<option value="">All products</option>' + products.map((x) => '<option value="' + esc(x) + '">' + esc(x) + '</option>').join("");
+        $("filterCategory").innerHTML = '<option value="">All categories</option>' + categories.map((x) => '<option value="' + esc(x) + '">' + esc(x) + '</option>').join("");
+        if (products.includes(productValue)) $("filterProduct").value = productValue;
+        if (categories.includes(categoryValue)) $("filterCategory").value = categoryValue;
+      }
+
+      function totals(rows) {
+        const rev = sum(rows, revenue), cogs = sum(rows, cost), profit = rev - cogs;
+        return { revenue: rev, cogs, profit, margin: margin(rev, profit), units: sum(rows, (row) => row.quantity), products: new Set(rows.map((row) => row.product)).size };
+      }
+
+      function aggregateProducts(rows) {
+        const byProduct = new Map();
+        rows.forEach((row) => {
+          if (!byProduct.has(row.product)) byProduct.set(row.product, { product: row.product, category: row.category, units: 0, revenue: 0, cost: 0, profit: 0 });
+          const item = byProduct.get(row.product);
+          item.units += row.quantity;
+          item.revenue += revenue(row);
+          item.cost += cost(row);
+          item.profit += gross(row);
+          if (item.category !== row.category) item.category = "Multiple";
+        });
+        return [...byProduct.values()].map((item) => ({ ...item, margin: margin(item.revenue, item.profit) })).sort((a, b) => b.profit - a.profit);
+      }
+
+      function monthKey(date) { return date.slice(0, 7); }
+      function aggregatePeriods(rows, period) {
+        const map = new Map();
+        rows.forEach((row) => {
+          let key;
+          if (period === "day") key = row.date;
+          else if (period === "week") {
+            const d = new Date(row.date + "T00:00:00Z");
+            const day = (d.getUTCDay() + 6) % 7;
+            d.setUTCDate(d.getUTCDate() - day);
+            key = d.toISOString().slice(0, 10);
+          } else key = monthKey(row.date);
+          if (!map.has(key)) map.set(key, { key, revenue: 0, profit: 0, cogs: 0, units: 0, records: 0 });
+          const item = map.get(key);
+          item.revenue += revenue(row);
+          item.profit += gross(row);
+          item.cogs += cost(row);
+          item.units += row.quantity;
+          item.records += 1;
+        });
+        return [...map.values()].sort((a, b) => a.key.localeCompare(b.key));
+      }
+
+      function monthlySeries(rows, fillGaps) {
+        const grouped = aggregatePeriods(rows, "month");
+        if (!fillGaps || grouped.length === 0) return grouped;
+        const values = new Map(grouped.map((item) => [item.key, item]));
+        const [startY, startM] = grouped[0].key.split("-").map(Number);
+        const [endY, endM] = grouped[grouped.length - 1].key.split("-").map(Number);
+        const start = startY * 12 + startM - 1, end = endY * 12 + endM - 1;
+        const result = [];
+        for (let cursor = start; cursor <= end; cursor++) {
+          const year = Math.floor(cursor / 12), month = cursor % 12 + 1;
+          const key = year + "-" + String(month).padStart(2, "0");
+          result.push(values.get(key) || { key, revenue: 0, profit: 0, cogs: 0, units: 0, records: 0 });
+        }
+        return result;
+      }
+
+      function chartOptions(currencyAxis) {
+        return {
+          responsive: true, maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { position: "bottom", labels: { usePointStyle: true, pointStyle: "circle", boxWidth: 7, boxHeight: 7, padding: 17, color: "#77847b", font: { family: "DM Sans", size: 10 } } },
+            tooltip: { backgroundColor: "#173d2e", padding: 10, titleFont: { family: "DM Sans", size: 10 }, bodyFont: { family: "DM Sans", size: 10 }, callbacks: currencyAxis ? { label: (ctx) => " " + ctx.dataset.label + ": " + fmtMoney(ctx.parsed.y == null ? ctx.parsed.x : ctx.parsed.y) } : {} }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: "#8a958e", font: { family: "DM Sans", size: 9 }, maxRotation: 0, autoSkip: true }, border: { display: false } },
+            y: { beginAtZero: true, grid: { color: "#eef1ee", drawBorder: false }, border: { display: false }, ticks: { color: "#8a958e", font: { family: "DM Sans", size: 9 }, callback: (v) => currencyAxis ? (v >= 1000000 ? "KES " + (v / 1000000).toFixed(1) + "m" : v >= 1000 ? "KES " + (v / 1000).toFixed(0) + "k" : "KES " + v) : v } }
+          }
+        };
+      }
+
+      function drawChart(id, config) {
+        if (!window.Chart) return;
+        if (app.charts[id]) app.charts[id].destroy();
+        const canvas = $(id);
+        if (canvas) app.charts[id] = new Chart(canvas, config);
+      }
+
+      function renderKpis(rows) {
+        const t = totals(rows);
+        const items = [
+          ["Total revenue", fmtMoney(t.revenue), "Sales value before costs", "₭"],
+          ["Cost of goods sold", fmtMoney(t.cogs), "Product costs for units sold", "↘"],
+          ["Gross profit", fmtMoney(t.profit), "Revenue less product costs", "↗"],
+          ["Gross profit margin", t.margin.toFixed(1) + "%", "Share of revenue kept after COGS", "%"],
+          ["Units sold", fmtNumber(t.units), "Total quantity across transactions", "▦"],
+          ["Products", fmtNumber(t.products), "Distinct products in this period", "◇"]
+        ];
+        $("kpiGrid").innerHTML = items.map((item) => '<article class="card kpi-card"><div class="kpi-top"><span>' + item[0] + '</span><span class="kpi-icon">' + item[3] + '</span></div><div class="kpi-value ' + (item[1].length > 15 ? "compact" : "") + '">' + item[1] + '</div><div class="kpi-note">' + item[2] + '</div></article>').join("");
+      }
+
+      function tableMarkup(headers, rows, emptyText) {
+        if (!rows.length) return '<div class="table-empty">' + esc(emptyText || "No records for this selection.") + '</div>';
+        return '<table><thead><tr>' + headers.map((header) => "<th>" + header + "</th>").join("") + '</tr></thead><tbody>' + rows.join("") + "</tbody></table>";
+      }
+      function productNameCell(name, index) {
+        return '<div class="product-cell"><span class="product-avatar">' + (index + 1) + '</span>' + esc(name) + "</div>";
+      }
+      function renderDashboard() {
+        const hasData = app.rows.length > 0;
+        $("dashboardEmpty").classList.toggle("hidden", hasData);
+        $("dashboardContent").classList.toggle("hidden", !hasData);
+        if (!hasData) return;
+        const rows = selectedRows();
+        renderKpis(rows);
+        const months = monthlySeries(rows, false);
+        drawChart("overviewChart", { type: "line", data: { labels: months.map((x) => monthName(x.key)), datasets: [
+          { label: "Revenue", data: months.map((x) => x.revenue), borderColor: "#287653", backgroundColor: "rgba(40,118,83,.09)", fill: true, tension: .35, pointRadius: 2.5, pointHoverRadius: 4, borderWidth: 2 },
+          { label: "Gross profit", data: months.map((x) => x.profit), borderColor: "#e5a84d", backgroundColor: "rgba(229,168,77,.05)", fill: false, tension: .35, pointRadius: 2.5, pointHoverRadius: 4, borderWidth: 2 }
+        ] }, options: chartOptions(true) });
+        const products = aggregateProducts(rows);
+        const topRevenue = [...products].sort((a, b) => b.revenue - a.revenue).slice(0, 5);
+        drawChart("topRevenueChart", { type: "bar", data: { labels: topRevenue.map((x) => x.product), datasets: [{ label: "Revenue", data: topRevenue.map((x) => x.revenue), backgroundColor: ["#287653", "#4b9468", "#73ad85", "#99c5a5", "#bfdac5"], borderRadius: 4, maxBarThickness: 26 }] }, options: { ...chartOptions(true), indexAxis: "y", plugins: { ...chartOptions(true).plugins, legend: { display: false } }, scales: { x: chartOptions(true).scales.y, y: { ...chartOptions(true).scales.x, grid: { display: false } } } } });
+        const topProfit = products.slice(0, 5);
+        $("topProfitTable").innerHTML = tableMarkup(["Product", "Units", "Revenue", "Gross profit", "Margin"], topProfit.map((x, i) => "<tr><td>" + productNameCell(x.product, i) + "</td><td>" + fmtNumber(x.units) + "</td><td>" + fmtMoney(x.revenue) + "</td><td class=\"positive\">" + fmtMoney(x.profit) + "</td><td><span class=\"margin-pill " + (x.margin < 15 ? "low" : "") + "\">" + x.margin.toFixed(1) + "%</span></td></tr>"));
+        const t = totals(rows);
+        const ranked = products[0];
+        const period = rows.length ? fmtDate(rows.reduce((a, b) => a.date < b.date ? a : b).date) + " – " + fmtDate(rows.reduce((a, b) => a.date > b.date ? a : b).date) : "No matching records";
+        const monthly = monthlySeries(rows, false);
+        let trendCopy = rows.length ? "For <strong>" + period + "</strong>, your shop recorded " + fmtMoney(t.revenue) + " in sales and " + fmtMoney(t.profit) + " in gross profit." : "No transactions match these filters. Try broadening your date or product filters.";
+        if (ranked && rows.length) trendCopy += " <strong>" + esc(ranked.product) + "</strong> is your most profitable product by gross profit.";
+        $("businessSummary").innerHTML = '<p class="summary-copy">' + trendCopy + "</p><div class=\"summary-chips\">" + (rows.length ? '<span class="chip">' + t.margin.toFixed(1) + '% gross margin</span><span class="chip neutral">' + rows.length + ' sales records</span>' : '<span class="chip neutral">Adjust filters to see results</span>') + "</div>";
+        const recent = [...rows].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
+        $("recentTable").innerHTML = tableMarkup(["Date", "Product", "Category", "Qty", "Revenue", "Gross profit"], recent.map((x) => "<tr><td>" + fmtDate(x.date) + "</td><td><strong>" + esc(x.product) + "</strong></td><td>" + esc(x.category) + "</td><td>" + fmtNumber(x.quantity) + "</td><td>" + fmtMoney(revenue(x)) + "</td><td class=\"" + (gross(x) >= 0 ? "positive" : "negative") + "\">" + fmtMoney(gross(x)) + "</td></tr>"));
+        $("transactionCount").textContent = rows.length + (rows.length === 1 ? " record" : " records");
+      }
+
+      function renderProducts() {
+        const rows = selectedRows();
+        const hasData = rows.length > 0;
+        $("productsEmpty").classList.toggle("hidden", hasData);
+        $("productsContent").classList.toggle("hidden", !hasData);
+        if (!hasData) { setEmpty($("productsEmpty"), "No product data yet", "Import sales records to compare product revenue, cost, gross profit, and margin."); return; }
+        const products = aggregateProducts(rows);
+        $("productAnalysisTable").innerHTML = tableMarkup(["Rank", "Product", "Category", "Units sold", "Revenue", "Cost of goods", "Gross profit", "Margin"], products.map((x, i) => "<tr><td><span class=\"rank\">#" + (i + 1) + "</span></td><td><strong>" + esc(x.product) + "</strong></td><td>" + esc(x.category) + "</td><td>" + fmtNumber(x.units) + "</td><td>" + fmtMoney(x.revenue) + "</td><td>" + fmtMoney(x.cost) + "</td><td class=\"" + (x.profit >= 0 ? "positive" : "negative") + "\">" + fmtMoney(x.profit) + "</td><td><span class=\"margin-pill " + (x.margin < 15 ? "low" : "") + "\">" + x.margin.toFixed(1) + "%</span></td></tr>"));
+        const top = [...products].sort((a, b) => b.revenue - a.revenue).slice(0, 7);
+        drawChart("productCompareChart", { type: "bar", data: { labels: top.map((x) => x.product), datasets: [
+          { label: "Revenue", data: top.map((x) => x.revenue), backgroundColor: "#39845b", borderRadius: 3 },
+          { label: "Gross profit", data: top.map((x) => x.profit), backgroundColor: "#e5ad5d", borderRadius: 3 }
+        ] }, options: { ...chartOptions(true), scales: { x: { ...chartOptions(true).scales.x, ticks: { ...chartOptions(true).scales.x.ticks, maxRotation: 25 } }, y: chartOptions(true).scales.y } } });
+      }
+
+      function periodLabel(item, period) {
+        if (period === "month") return monthName(item.key);
+        if (period === "week") return "Week of " + fmtDate(item.key);
+        return fmtDate(item.key);
+      }
+      function renderTrends() {
+        const rows = selectedRows(), hasData = rows.length > 0;
+        $("trendsEmpty").classList.toggle("hidden", hasData);
+        $("trendsContent").classList.toggle("hidden", !hasData);
+        if (!hasData) { setEmpty($("trendsEmpty"), "No sales trends to show", "Import sales records to explore revenue and gross profit by day, week, or month."); return; }
+        const period = $("trendPeriod").value;
+        const grouped = aggregatePeriods(rows, period);
+        const labels = grouped.map((x) => periodLabel(x, period));
+        $("trendChartTitle").textContent = "Revenue and gross profit by " + period;
+        drawChart("trendsChart", { type: "line", data: { labels, datasets: [
+          { label: "Revenue", data: grouped.map((x) => x.revenue), borderColor: "#287653", backgroundColor: "rgba(40,118,83,.09)", fill: true, tension: .25, pointRadius: 2, borderWidth: 2 },
+          { label: "Gross profit", data: grouped.map((x) => x.profit), borderColor: "#e5a84d", backgroundColor: "transparent", tension: .25, pointRadius: 2, borderWidth: 2 }
+        ] }, options: chartOptions(true) });
+        $("trendTable").innerHTML = tableMarkup(["Period", "Sales records", "Units", "Revenue", "COGS", "Gross profit", "Margin"], grouped.map((x) => "<tr><td><strong>" + periodLabel(x, period) + "</strong></td><td>" + x.records + "</td><td>" + fmtNumber(x.units) + "</td><td>" + fmtMoney(x.revenue) + "</td><td>" + fmtMoney(x.cogs) + "</td><td class=\"positive\">" + fmtMoney(x.profit) + "</td><td>" + margin(x.revenue, x.profit).toFixed(1) + "%</td></tr>"));
+        const recent = grouped.slice(-2);
+        let insight = grouped.length > 1 ? "Your recorded revenue " + (recent[1].revenue >= recent[0].revenue ? "increased" : "decreased") + " from " + fmtMoney(recent[0].revenue) + " to " + fmtMoney(recent[1].revenue) + " between the latest two " + period + " periods." : "Only one " + period + " period is available. Add more sales history to compare trends.";
+        if (grouped.length > 1 && recent[0].revenue === 0) insight = "There is no recorded revenue in the previous period, so a percentage change cannot be meaningfully calculated.";
+        $("trendInsight").innerHTML = insight;
+      }
+
+      function forecast(rows) {
+        const observedMonths = aggregatePeriods(rows, "month");
+        const series = monthlySeries(rows, true);
+        if (observedMonths.length < 3) return { ready: false, count: observedMonths.length, series };
+        const n = series.length;
+        const meanX = (n - 1) / 2;
+        const meanY = sum(series, (item) => item.revenue) / n;
+        let numerator = 0, denominator = 0;
+        series.forEach((item, index) => { numerator += (index - meanX) * (item.revenue - meanY); denominator += (index - meanX) ** 2; });
+        const slope = denominator === 0 ? 0 : numerator / denominator;
+        const predicted = Math.max(0, meanY + slope * (n - meanX));
+        const last = series[series.length - 1].key.split("-").map(Number);
+        const nextDate = new Date(Date.UTC(last[0], last[1], 1));
+        return { ready: true, count: n, series, predicted, nextKey: nextDate.toISOString().slice(0, 7), slope };
+      }
+      function renderForecast() {
+        const hasAnyData = app.rows.length > 0;
+        const result = forecast(selectedRows());
+        const ready = result.ready;
+        $("forecastEmpty").classList.toggle("hidden", ready);
+        $("forecastContent").classList.toggle("hidden", !ready);
+        if (!ready) {
+          const detail = hasAnyData ? "Your selected records cover " + result.count + " distinct month(s). Add sales records covering at least three distinct months, or clear filters to use more history." : "Import sales records spanning at least three distinct months. A longer history provides more context for this simple trend estimate.";
+          setEmpty($("forecastEmpty"), "More monthly history needed", detail);
+          return;
+        }
+        $("forecastMonth").textContent = monthName(result.nextKey);
+        $("forecastValue").textContent = fmtMoney(result.predicted);
+        const labels = result.series.map((x) => monthName(x.key)).concat(monthName(result.nextKey));
+        const historical = result.series.map((x) => x.revenue).concat(null);
+        const projected = result.series.map(() => null);
+        projected[projected.length - 1] = result.series[result.series.length - 1].revenue;
+        projected.push(result.predicted);
+        drawChart("forecastChart", { type: "line", data: { labels, datasets: [
+          { label: "Historical revenue", data: historical, borderColor: "#287653", backgroundColor: "rgba(40,118,83,.08)", fill: true, tension: .3, pointRadius: 3, borderWidth: 2 },
+          { label: "Trend estimate", data: projected, borderColor: "#e6a84d", backgroundColor: "transparent", borderDash: [6, 5], tension: 0, pointRadius: 4, borderWidth: 2 }
+        ] }, options: chartOptions(true) });
+      }
+
+      function setEmpty(node, title, copy) {
+        node.innerHTML = '<div class="empty-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M4 19V9.5L12 5l8 4.5V19M8 19v-5h8v5M3 19h18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h2>' + esc(title) + '</h2><p>' + esc(copy) + '</p><button class="btn primary" data-go="import">Import sales data</button>';
+        const go = node.querySelector("[data-go]");
+        if (go) go.addEventListener("click", () => setPage("import"));
+      }
+
+      function renderRecommendations() {
+        const rows = selectedRows();
+        const hasData = rows.length > 0;
+        $("recommendationsEmpty").classList.toggle("hidden", hasData);
+        $("recommendationContent").classList.toggle("hidden", !hasData);
+        if (!hasData) { setEmpty($("recommendationsEmpty"), "Recommendations will appear here", "Import sales data to receive practical suggestions based on your actual revenue, margins, and monthly trends."); return; }
+        const products = aggregateProducts(rows);
+        const recs = [];
+        const revenueRanked = [...products].sort((a, b) => b.revenue - a.revenue);
+        const highRevenueCutoff = revenueRanked.length ? revenueRanked[Math.max(0, Math.ceil(revenueRanked.length * .25) - 1)].revenue : 0;
+        const lowSalesCutoff = revenueRanked.length ? revenueRanked[Math.floor((revenueRanked.length - 1) * .5)].revenue : 0;
+        products.forEach((product) => {
+          if (product.revenue >= highRevenueCutoff && product.revenue > 0 && product.margin < 15) {
+            recs.push({ tag: "Pricing & costs", title: "Review " + product.product + "'s price or supplier cost", body: "It generated " + fmtMoney(product.revenue) + " in revenue, but its gross margin is " + product.margin.toFixed(1) + "%. Compare supplier prices and your selling price before making changes." });
+          }
+          const activeMonths = new Set(rows.filter((row) => row.product === product.product).map((row) => monthKey(row.date))).size;
+          if (product.profit > 0 && activeMonths >= 2 && product.profit >= (products[0] ? products[0].profit * .5 : 0)) {
+            recs.push({ tag: "Stock planning", title: "Keep an eye on " + product.product + " stock", body: "It has generated " + fmtMoney(product.profit) + " gross profit across " + activeMonths + " different months. Review stock levels regularly to avoid missed sales; this dataset does not show current inventory." });
+          }
+          if (product.revenue <= lowSalesCutoff && product.margin <= 10) {
+            recs.push({ tag: "Product range", title: "Review whether " + product.product + " fits your range", body: "Recorded revenue is " + fmtMoney(product.revenue) + " and gross margin is " + product.margin.toFixed(1) + "%. Check demand and any stock or recording gaps before deciding whether to keep it." });
+          }
+        });
+        const months = monthlySeries(rows, false);
+        if (months.length >= 2) {
+          const changes = months.slice(1).map((item, i) => item.revenue - months[i].revenue);
+          if (changes.length && changes.every((change) => change < 0)) recs.push({ tag: "Sales trend", title: "Investigate the recent revenue decline", body: "Recorded revenue fell in each of the last " + changes.length + " month-to-month comparisons. Consider demand, competition, seasonal changes, and whether sales records are complete." });
+          else if (changes.length && changes.every((change) => change > 0)) recs.push({ tag: "Growth & cash flow", title: "Plan for stock and cash flow as sales grow", body: "Recorded monthly revenue increased in each of the last " + changes.length + " comparisons. Monitor fast-moving stock and cash needed to replenish it; growth is not guaranteed to continue." });
+        }
+        if (!recs.length) recs.push({ tag: "Keep monitoring", title: "Build a longer and more complete sales history", body: "No strong rule-based signals were found in this selection. Keep recording quantities and actual unit costs consistently to make future comparisons more useful." });
+        $("recommendationGrid").innerHTML = recs.map((rec) => '<article class="card recommendation"><div class="rec-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M9 18h6m-5 3h4m-2-19a7 7 0 0 0-4 12.75c.6.4 1 1.05 1 1.75h6c0-.7.4-1.35 1-1.75A7 7 0 0 0 12 2Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="rec-body"><span class="rec-tag">' + esc(rec.tag) + '</span><h3>' + esc(rec.title) + '</h3><p>' + esc(rec.body) + "</p></div></article>").join("");
+      }
+
+      function reportRows() {
+        const from = $("reportFrom").value, to = $("reportTo").value;
+        return app.rows.filter((row) => (!from || row.date >= from) && (!to || row.date <= to));
+      }
+      function renderReports() {
+        const rows = reportRows();
+        const type = $("reportType").value;
+        const hasData = rows.length > 0;
+        $("reportsEmpty").classList.toggle("hidden", hasData);
+        $("reportContent").classList.toggle("hidden", !hasData);
+        if (!hasData) { setEmpty($("reportsEmpty"), "No report data for this period", "Import sales records or adjust the reporting dates to generate a report."); return; }
+        const t = totals(rows);
+        const min = rows.reduce((a, b) => a.date < b.date ? a : b).date;
+        const max = rows.reduce((a, b) => a.date > b.date ? a : b).date;
+        $("reportPeriod").textContent = "Reporting period: " + fmtDate(min) + " – " + fmtDate(max) + " · Currency: KES";
+        $("reportSummary").innerHTML = [["Sales revenue", fmtMoney(t.revenue)], ["Cost of goods sold", fmtMoney(t.cogs)], ["Gross profit", fmtMoney(t.profit)], ["Gross profit margin", t.margin.toFixed(1) + "%"]].map((x) => '<article class="card report-summary"><span>' + x[0] + '</span><strong>' + x[1] + "</strong></article>").join("");
+        const typeNames = { monthly: "Monthly sales report", products: "Product profitability report", gross: "Gross profit report", trends: "Sales trend report", forecast: "Revenue forecast report" };
+        $("reportTitle").textContent = typeNames[type];
+        $("reportTrendField").classList.toggle("hidden", type !== "trends");
+        if (type === "products") {
+          $("reportTable").innerHTML = tableMarkup(["Product", "Category", "Units sold", "Revenue", "COGS", "Gross profit", "Margin"], aggregateProducts(rows).map((x) => "<tr><td><strong>" + esc(x.product) + "</strong></td><td>" + esc(x.category) + "</td><td>" + fmtNumber(x.units) + "</td><td>" + fmtMoney(x.revenue) + "</td><td>" + fmtMoney(x.cost) + "</td><td>" + fmtMoney(x.profit) + "</td><td>" + x.margin.toFixed(1) + "%</td></tr>"));
+        } else if (type === "gross") {
+          const grouped = aggregatePeriods(rows, "month");
+          $("reportTable").innerHTML = tableMarkup(["Month", "Sales revenue", "Cost of goods sold", "Gross profit", "Gross margin"], grouped.map((x) => "<tr><td><strong>" + monthName(x.key) + "</strong></td><td>" + fmtMoney(x.revenue) + "</td><td>" + fmtMoney(x.cogs) + "</td><td class=\"positive\">" + fmtMoney(x.profit) + "</td><td>" + margin(x.revenue, x.profit).toFixed(1) + "%</td></tr>"));
+        } else if (type === "forecast") {
+          const f = forecast(rows);
+          if (!f.ready) $("reportTable").innerHTML = '<div class="table-empty">At least three distinct months of records are needed for a trend estimate. This period contains ' + f.count + " month(s).</div>";
+          else $("reportTable").innerHTML = tableMarkup(["Month", "Historical revenue / estimate"], f.series.map((x) => "<tr><td>" + monthName(x.key) + "</td><td>" + fmtMoney(x.revenue) + "</td></tr>").concat(["<tr><td><strong>" + monthName(f.nextKey) + " (estimate)</strong></td><td><strong>" + fmtMoney(f.predicted) + "</strong></td></tr>"]));
+        } else {
+          const period = type === "trends" ? $("reportTrendPeriod").value : "month";
+          const grouped = aggregatePeriods(rows, period);
+          $("reportTable").innerHTML = tableMarkup(["Period", "Records", "Units sold", "Revenue", "COGS", "Gross profit", "Margin"], grouped.map((x) => "<tr><td><strong>" + periodLabel(x, period) + "</strong></td><td>" + x.records + "</td><td>" + fmtNumber(x.units) + "</td><td>" + fmtMoney(x.revenue) + "</td><td>" + fmtMoney(x.cogs) + "</td><td>" + fmtMoney(x.profit) + "</td><td>" + margin(x.revenue, x.profit).toFixed(1) + "%</td></tr>"));
+        }
+      }
+
+      function updateStatus() {
+        const loaded = app.rows.length > 0;
+        $("statusDot").classList.toggle("ready", loaded);
+        $("statusText").textContent = loaded ? app.rows.length + " records · " + (app.source || "Session data") : "No data loaded";
+        $("settingsDataStatus").textContent = loaded ? (app.source || "Sales data") + " is loaded in the browser and saved to your PostgreSQL account." : "No records currently loaded. Saved records remain in PostgreSQL until cleared.";
+        $("settingsRecordCount").textContent = app.rows.length + (app.rows.length === 1 ? " row" : " rows");
+      }
+
+      function renderAll() {
+        updateStatus();
+        updateFilterOptions();
+        renderDashboard();
+        renderProducts();
+        renderTrends();
+        renderForecast();
+        renderRecommendations();
+        if ($("page-reports").classList.contains("active")) renderReports();
+      }
+
+      function parseDate(value) {
+        const text = String(value == null ? "" : value).trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+          const [y, m, d] = text.split("-").map(Number);
+          const date = new Date(Date.UTC(y, m - 1, d));
+          if (date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d) return text;
+        }
+        if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(text)) {
+          const [d, m, y] = text.split("/").map(Number);
+          const date = new Date(Date.UTC(y, m - 1, d));
+          if (date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d) return y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+        }
+        return null;
+      }
+      function normalizeRecords(records) {
+        const errors = [], valid = [];
+        if (!records || !records.length) return { errors: ["No data rows found. Add at least one sales record below the header."], valid };
+        const header = Object.keys(records[0] || {}).map((key) => key.trim().toLowerCase());
+        const missing = REQUIRED.filter((field) => !header.includes(field));
+        if (missing.length) return { errors: ["Missing required column(s): " + missing.join(", ") + ". Required headers are " + REQUIRED.join(", ") + "."], valid };
+        records.forEach((record, index) => {
+          const rowNo = index + 2;
+          const valueByKey = {};
+          Object.keys(record).forEach((key) => { valueByKey[key.trim().toLowerCase()] = record[key]; });
+          const date = parseDate(valueByKey.date);
+          const product = String(valueByKey.product == null ? "" : valueByKey.product).trim();
+          const category = String(valueByKey.category == null ? "" : valueByKey.category).trim();
+          const quantityText = String(valueByKey.quantity == null ? "" : valueByKey.quantity).trim();
+          const priceText = String(valueByKey.unit_price == null ? "" : valueByKey.unit_price).trim();
+          const costText = String(valueByKey.unit_cost == null ? "" : valueByKey.unit_cost).trim();
+          const quantity = Number(quantityText), unitPrice = Number(priceText), unitCost = Number(costText);
+          const rowErrors = [];
+          if (!date) rowErrors.push("date must be a valid YYYY-MM-DD or DD/MM/YYYY date");
+          if (!product) rowErrors.push("product name is required");
+          if (!category) rowErrors.push("category is required");
+          if (!quantityText || !Number.isFinite(quantity)) rowErrors.push("quantity must be a valid number");
+          else if (quantity <= 0) rowErrors.push("quantity must be greater than zero");
+          if (!priceText || !Number.isFinite(unitPrice)) rowErrors.push("unit_price must be a valid number");
+          else if (unitPrice < 0) rowErrors.push("unit_price cannot be less than zero");
+          if (!costText || !Number.isFinite(unitCost)) rowErrors.push("unit_cost must be a valid number");
+          else if (unitCost < 0) rowErrors.push("unit_cost cannot be less than zero");
+          if (rowErrors.length) rowErrors.forEach((message) => errors.push("Row " + rowNo + ": " + message + "."));
+          else valid.push({ date, product, category, quantity, unit_price: unitPrice, unit_cost: unitCost, _quantity: quantity, _price: unitPrice, _cost: unitCost });
+        });
+        return { errors, valid: valid.map((row) => ({ date: row.date, product: row.product, category: row.category, quantity: row._quantity, unit_price: row._price, unit_cost: row._cost })) };
+      }
+      function parseCsvText(text) {
+        if (!window.Papa) {
+          showImportErrors(["CSV parser did not load. Check your internet connection, then refresh this page."]);
+          return;
+        }
+        const result = Papa.parse(text, { header: true, skipEmptyLines: "greedy", transformHeader: (header) => header.trim().toLowerCase() });
+        if (result.errors.length) {
+          showImportErrors(result.errors.map((error) => "CSV parsing error: " + error.message + (error.row != null ? " (near row " + (error.row + 2) + ")" : "") + "."));
+          resetPreview();
+          return;
+        }
+        showPreview(result.data);
+      }
+      function showImportErrors(errors) {
+        const box = $("importErrors");
+        box.innerHTML = "<strong>Please correct these issues:</strong><br>" + errors.map(esc).join("<br>");
+        box.classList.add("show");
+      }
+      function showPreview(records) {
+        $("importErrors").classList.remove("show");
+        const result = normalizeRecords(records);
+        app.previewRows = result.valid;
+        app.previewErrors = result.errors;
+        $("previewStatus").textContent = result.valid.length + " valid row(s)" + (result.errors.length ? " · " + result.errors.length + " issue(s) found; no records imported yet." : " · All rows passed validation.");
+        $("confirmImport").classList.toggle("hidden", result.valid.length === 0 || result.errors.length > 0);
+        const rows = records.slice(0, 12).map((record, i) => {
+          const norm = result.valid[i];
+          const rowErrors = result.errors.some((error) => error.startsWith("Row " + (i + 2) + ":"));
+          return "<tr><td>" + (i + 2) + "</td><td>" + esc(record.date) + "</td><td>" + esc(record.product) + "</td><td>" + esc(record.category) + "</td><td>" + esc(record.quantity) + "</td><td>" + esc(record.unit_price) + "</td><td>" + esc(record.unit_cost) + "</td><td>" + (rowErrors ? '<span class="negative">Needs attention</span>' : norm ? '<span class="positive">Valid</span>' : '<span class="negative">Invalid</span>') + "</td></tr>";
+        });
+        if (result.errors.length && result.errors[0].startsWith("Missing required column")) {
+          $("previewTable").innerHTML = '<div class="table-empty negative">' + esc(result.errors[0]) + "</div>";
+        } else {
+          $("previewTable").innerHTML = tableMarkup(["Row", "Date", "Product", "Category", "Qty", "Unit price", "Unit cost", "Status"], rows, "No rows to preview.");
+          if (records.length > 12) $("previewTable").insertAdjacentHTML("beforeend", '<div class="table-empty">Showing first 12 of ' + records.length + " records.</div>");
+        }
+        if (result.errors.length) showImportErrors(result.errors);
+      }
+      function resetPreview() {
+        app.previewRows = []; app.previewErrors = [];
+        $("previewStatus").textContent = "Choose a file or paste records to preview them here.";
+        $("confirmImport").classList.add("hidden");
+        $("previewTable").innerHTML = '<div class="table-empty">Your preview will appear here. Invalid rows are reported and never silently discarded.</div>';
+      }
+      async function importPreview(source) {
+        if (!app.previewRows.length || app.previewErrors.length) return;
+        if (app.rows.length && !window.confirm("Importing replaces your current saved sales records with these " + app.previewRows.length + " validated records. Continue?")) return;
+        const button = $("confirmImport");
+        button.disabled = true;
+        try {
+          await apiRequest("/api/sales", { method: "PUT", body: { rows: app.previewRows } });
+          app.source = source || "PostgreSQL";
+          await loadServerSales();
+          app.source = source || "PostgreSQL";
+          updateStatus();
+          clearFilters();
+          renderAll();
+          $("csvPaste").value = "";
+          $("csvFile").value = "";
+          $("fileName").textContent = "Select a CSV file to begin";
+          resetPreview();
+          toast("Sales records saved to your PostgreSQL account.");
+          setPage("dashboard");
+        } catch (error) {
+          showImportErrors([error.message].concat(error.details || []));
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      const demoCsv = [
+        "date,product,category,quantity,unit_price,unit_cost",
+        "2026-01-05,Unga,Food,18,150,122",
+        "2026-01-12,Sugar,Food,12,180,148",
+        "2026-01-20,Cooking Oil,Food,8,350,295",
+        "2026-02-04,Unga,Food,22,150,122",
+        "2026-02-11,Bar Soap,Household,20,100,72",
+        "2026-02-23,Rice,Food,10,220,176",
+        "2026-03-03,Unga,Food,25,155,122",
+        "2026-03-09,Sugar,Food,18,185,148",
+        "2026-03-19,Phone Charger,Electronics,7,650,510",
+        "2026-04-02,Cooking Oil,Food,13,360,295",
+        "2026-04-14,Bar Soap,Household,27,105,72",
+        "2026-04-25,Rice,Food,15,230,176",
+        "2026-05-04,Unga,Food,34,160,122",
+        "2026-05-13,Body Lotion,Cosmetics,9,480,390",
+        "2026-05-22,Phone Charger,Electronics,11,650,510",
+        "2026-06-02,Sugar,Food,25,190,148",
+        "2026-06-10,Cooking Oil,Food,21,370,295",
+        "2026-06-24,Bar Soap,Household,35,110,72",
+        "2026-07-03,Unga,Food,39,165,122",
+        "2026-07-15,Rice,Food,23,240,176",
+        "2026-07-28,Body Lotion,Cosmetics,14,500,390",
+        "2026-08-06,Sugar,Food,31,195,148",
+        "2026-08-18,Phone Charger,Electronics,16,680,510",
+        "2026-08-27,Cooking Oil,Food,25,380,295",
+        "2026-09-04,Unga,Food,46,170,122",
+        "2026-09-17,Bar Soap,Household,42,115,72",
+        "2026-09-25,Rice,Food,30,250,176",
+        "2026-10-02,Cooking Oil,Food,28,390,295",
+        "2026-10-13,Body Lotion,Cosmetics,19,520,390",
+        "2026-10-24,Sugar,Food,38,200,148",
+        "2026-11-03,Unga,Food,51,175,122",
+        "2026-11-14,Phone Charger,Electronics,24,700,510",
+        "2026-11-26,Bar Soap,Household,48,120,72",
+        "2026-12-02,Rice,Food,35,260,176",
+        "2026-12-08,Cooking Oil,Food,34,400,295",
+        "2026-12-12,Sugar,Food,44,205,148"
+      ].join("\n");
+      async function loadDemo() {
+        parseCsvText(demoCsv);
+        if (app.previewRows.length && !app.previewErrors.length) {
+          await importPreview("Kenyan retail demo · PostgreSQL");
+        }
+      }
+      function clearFilters() {
+        $("filterFrom").value = ""; $("filterTo").value = "";
+        $("filterProduct").value = ""; $("filterCategory").value = "";
+      }
+
+      function csvCell(value) {
+        let text = String(value == null ? "" : value);
+        if (typeof value === "string" && /^[\t\r\n ]*[=+\-@]/.test(text)) text = "'" + text;
+        return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+      }
+      function downloadCsv(filename, headers, rows) {
+        const csv = [headers, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n");
+        const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 0);
+      }
+      function exportTransactions(rows, filename) {
+        downloadCsv(filename, ["date", "product", "category", "quantity", "unit_price", "unit_cost", "revenue", "cogs", "gross_profit", "gross_profit_margin_percent"], rows.map((row) => [row.date, row.product, row.category, row.quantity, row.unit_price, row.unit_cost, revenue(row).toFixed(2), cost(row).toFixed(2), gross(row).toFixed(2), margin(revenue(row), gross(row)).toFixed(2)]));
+      }
+      function exportReport() {
+        const rows = reportRows(), type = $("reportType").value;
+        if (!rows.length) { toast("No report data to export for this period."); return; }
+        if (type === "products") {
+          const data = aggregateProducts(rows);
+          downloadCsv("dukainsight-product-profitability.csv", ["product", "category", "units_sold", "revenue_kes", "cogs_kes", "gross_profit_kes", "gross_profit_margin_percent"], data.map((x) => [x.product, x.category, x.units, x.revenue.toFixed(2), x.cost.toFixed(2), x.profit.toFixed(2), x.margin.toFixed(2)]));
+        } else if (type === "forecast") {
+          const f = forecast(rows);
+          if (!f.ready) { toast("At least three distinct months are needed for a forecast report."); return; }
+          downloadCsv("dukainsight-forecast.csv", ["month", "revenue_kes", "type"], f.series.map((x) => [x.key, x.revenue.toFixed(2), "historical"]).concat([[f.nextKey, f.predicted.toFixed(2), "estimate"]]));
+        } else if (type === "trends") {
+          const data = aggregatePeriods(rows, $("reportTrendPeriod").value);
+          downloadCsv("dukainsight-sales-trends.csv", ["period", "records", "units", "revenue_kes", "cogs_kes", "gross_profit_kes", "gross_profit_margin_percent"], data.map((x) => [x.key, x.records, x.units, x.revenue.toFixed(2), x.cogs.toFixed(2), x.profit.toFixed(2), margin(x.revenue, x.profit).toFixed(2)]));
+        } else if (type === "gross") {
+          const data = aggregatePeriods(rows, "month");
+          downloadCsv("dukainsight-gross-profit.csv", ["month", "revenue_kes", "cogs_kes", "gross_profit_kes", "gross_profit_margin_percent"], data.map((x) => [x.key, x.revenue.toFixed(2), x.cogs.toFixed(2), x.profit.toFixed(2), margin(x.revenue, x.profit).toFixed(2)]));
+        } else {
+          const data = aggregatePeriods(rows, "month");
+          downloadCsv("dukainsight-monthly-sales.csv", ["month", "records", "units", "revenue_kes", "cogs_kes", "gross_profit_kes", "gross_profit_margin_percent"], data.map((x) => [x.key, x.records, x.units, x.revenue.toFixed(2), x.cogs.toFixed(2), x.profit.toFixed(2), margin(x.revenue, x.profit).toFixed(2)]));
+        }
+        toast("CSV report downloaded.");
+      }
+
+      function attachEvents() {
+        ["filterFrom", "filterTo", "filterProduct", "filterCategory"].forEach((id) => $(id).addEventListener("change", () => { renderDashboard(); renderProducts(); renderTrends(); renderForecast(); renderRecommendations(); }));
+        $("clearFilters").addEventListener("click", () => { clearFilters(); renderAll(); });
+        $("trendPeriod").addEventListener("change", renderTrends);
+        $("csvFile").addEventListener("change", (event) => {
+          const file = event.target.files && event.target.files[0];
+          if (!file) return;
+          $("importErrors").classList.remove("show");
+          if (file.size > 10 * 1024 * 1024) { showImportErrors(["File is larger than 10 MB. Please use a smaller CSV file."]); event.target.value = ""; return; }
+          $("fileName").textContent = file.name;
+          const reader = new FileReader();
+          reader.onload = () => parseCsvText(String(reader.result || ""));
+          reader.onerror = () => showImportErrors(["The selected file could not be read. Please try another CSV file."]);
+          reader.readAsText(file);
+        });
+        $("previewPaste").addEventListener("click", () => {
+          const text = $("csvPaste").value.trim();
+          if (!text) { showImportErrors(["Paste a CSV header and at least one data row first."]); return; }
+          parseCsvText(text);
+        });
+        $("confirmImport").addEventListener("click", importPreview);
+        $("loadDemo").addEventListener("click", loadDemo);
+        $("emptyDemo").addEventListener("click", loadDemo);
+        $("settingsDemo").addEventListener("click", loadDemo);
+        $("downloadTemplate").addEventListener("click", () => downloadCsv("dukainsight-sales-template.csv", REQUIRED, [
+          ["2026-10-01", "Unga", "Food", 10, 150, 120],
+          ["2026-10-01", "Sugar", "Food", 5, 180, 150],
+          ["2026-10-02", "Cooking Oil", "Food", 4, 350, 300],
+          ["2026-10-02", "Bar Soap", "Household", 12, 100, 75],
+          ["2026-10-03", "Rice", "Food", 8, 220, 180]
+        ]));
+        $("clearData").addEventListener("click", async () => {
+          if (!app.rows.length) { toast("There is no sales data to clear."); return; }
+          if (!window.confirm("Permanently delete all sales records saved to your PostgreSQL account? This cannot be undone.")) return;
+          try {
+            await apiRequest("/api/sales", { method: "DELETE" });
+            app.rows = []; app.source = "PostgreSQL"; clearFilters(); renderAll(); toast("All saved sales records cleared.");
+          } catch (error) {
+            toast(error.message);
+          }
+        });
+        $("dashboardExport").addEventListener("click", () => {
+          const rows = selectedRows();
+          if (!rows.length) { toast("No transactions to export for this selection."); return; }
+          exportTransactions(rows, "dukainsight-sales-overview.csv");
+        });
+        $("exportProducts").addEventListener("click", () => {
+          const data = aggregateProducts(selectedRows());
+          if (!data.length) { toast("No product data to export."); return; }
+          downloadCsv("dukainsight-product-profitability.csv", ["product", "category", "units_sold", "revenue_kes", "cogs_kes", "gross_profit_kes", "gross_profit_margin_percent"], data.map((x) => [x.product, x.category, x.units, x.revenue.toFixed(2), x.cost.toFixed(2), x.profit.toFixed(2), x.margin.toFixed(2)]));
+        });
+        $("exportTrends").addEventListener("click", () => {
+          const data = aggregatePeriods(selectedRows(), $("trendPeriod").value);
+          if (!data.length) { toast("No trend data to export."); return; }
+          downloadCsv("dukainsight-sales-trends.csv", ["period", "records", "units", "revenue_kes", "cogs_kes", "gross_profit_kes", "gross_profit_margin_percent"], data.map((x) => [x.key, x.records, x.units, x.revenue.toFixed(2), x.cogs.toFixed(2), x.profit.toFixed(2), margin(x.revenue, x.profit).toFixed(2)]));
+        });
+        $("refreshReport").addEventListener("click", renderReports);
+        $("reportType").addEventListener("change", renderReports);
+        $("reportTrendPeriod").addEventListener("change", renderReports);
+        $("reportFrom").addEventListener("change", renderReports);
+        $("reportTo").addEventListener("change", renderReports);
+        $("reportCsv").addEventListener("click", exportReport);
+        $("printReport").addEventListener("click", () => { renderReports(); window.print(); });
+      }
+
+      bindNavigation();
+      attachEvents();
+      bindAuthentication();
+      restoreSession();
+    })();
+  </script>
+</body>
+</html>
