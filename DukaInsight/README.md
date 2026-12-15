@@ -38,7 +38,7 @@ After adding or changing these variables in Vercel, redeploy the app and sign in
 
 ## Android app
 
-The native Android app in `android-app` opens the deployed DukaInsight site and uses its existing API and database. It needs an internet connection and supports CSV file selection. To build and install a release APK from PowerShell:
+The native Android app in `android-app` opens the deployed DukaInsight site and uses its existing API and database. It needs an internet connection, supports CSV file selection, and shares the website's saved light/dark mode. To build and install a release APK from PowerShell:
 
 ```powershell
 cd android-app\android

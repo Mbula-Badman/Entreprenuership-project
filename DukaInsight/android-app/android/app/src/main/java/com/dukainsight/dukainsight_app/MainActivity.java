@@ -25,8 +25,8 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 public final class MainActivity extends Activity {
-    private static final String APP_URL = "https://dukainsight-1.vercel.app/";
-    private static final String APP_HOST = "dukainsight-1.vercel.app";
+    private static final String APP_URL = "https://duka-insight.vercel.app/";
+    private static final String APP_HOST = "duka-insight.vercel.app";
     private static final int FILE_PICKER_REQUEST = 41;
 
     private WebView webView;
