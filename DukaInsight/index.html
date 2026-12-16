@@ -34,7 +34,7 @@
       font-synthesis: none;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; min-width: 320px; background: var(--canvas); }
+    body { margin: 0; background: var(--canvas); }
     button, input, select, textarea { font: inherit; }
     button { cursor: pointer; }
     .app-shell { display: flex; min-height: 100vh; }
@@ -107,6 +107,7 @@
     .card-title { font: 700 13px Manrope, sans-serif; color: #26382c; margin: 0; }
     .card-subtitle { margin: 4px 0 0; font-size: 10px; color: #8a958e; }
     .chart-wrap { height: 218px; position: relative; }
+    .chart-wrap canvas { max-width: 100%; }
     .period-select { border: 1px solid #e5ebe6; border-radius: 6px; color: #5e6d63; background: white; font-size: 10px; padding: 6px 8px; }
     .lower-grid { grid-template-columns: 1.2fr 1fr; margin-bottom: 15px; }
     .table-card { padding: 17px 18px 10px; overflow: hidden; }
@@ -219,28 +220,31 @@
     .theme-toggle { flex: none; }
     .theme-toggle svg { width: 15px; height: 15px; }
     .account-label { color: #56665b; font-size: 10px; font-weight: 600; }
+    @media (min-width: 1500px) {
+      .content { padding-left: 42px; padding-right: 42px; }
+    }
     @media (max-width: 1250px) {
       .kpi-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
       .admin-kpi-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
       .content { padding-left: 25px; padding-right: 25px; }
     }
     @media (max-width: 900px) {
-      .sidebar { width: 220px; flex-basis: 220px; }
-      .chart-grid, .lower-grid { grid-template-columns: 1fr; }
-      .admin-dashboard-grid { grid-template-columns: 1fr; }
-      .chart-card { height: 285px; }
-      .chart-wrap { height: 205px; }
-      .content { padding: 24px 20px 35px; }
-      .topbar { padding: 0 20px; }
-    }
-    @media (max-width: 680px) {
-      .sidebar { position: fixed; z-index: 31; top: 0; left: 0; bottom: 0; width: 260px; transform: translateX(-105%); transition: transform .2s ease; box-shadow: 12px 0 30px rgba(0,0,0,.16); }
+      .sidebar { position: fixed; z-index: 31; top: 0; left: 0; bottom: 0; width: min(280px, 85vw); flex-basis: auto; height: 100vh; height: 100dvh; overflow-y: auto; transform: translateX(-105%); transition: transform .2s ease; box-shadow: 12px 0 30px rgba(0,0,0,.16); }
       .sidebar.open { transform: translateX(0); }
       .mobile-overlay.show { display: block; position: fixed; inset: 0; background: rgba(14,32,22,.35); z-index: 30; }
       .mobile-menu { display: inline-flex; }
       .mobile-brand { display: inline-flex; gap: 8px; align-items: center; font: 800 14px Manrope,sans-serif; color: var(--green-950); }
       .mobile-brand .brand-mark { width: 29px; height: 29px; }
       .breadcrumb { display: none; }
+      .chart-grid, .lower-grid { grid-template-columns: 1fr; }
+      .admin-dashboard-grid { grid-template-columns: 1fr; }
+      .chart-card { height: 285px; }
+      .chart-wrap { height: 205px; }
+      .content { padding: 24px 20px 35px; }
+      .topbar { height: 64px; padding: 0 20px; }
+      .account-label { display: none; }
+    }
+    @media (max-width: 680px) {
       .topbar { height: 60px; padding: 0 15px; }
       .data-status { font-size: 0; }
       .data-status .status-dot { margin-right: 0; }
@@ -254,6 +258,7 @@
       .filter-field { flex: 1; min-width: calc(50% - 8px); }
       .filter-field input, .filter-field select { width: 100%; }
       .filter-clear { margin-left: auto; }
+      .report-controls .filter-field { flex: 1 1 145px; min-width: 0; }
       .kpi-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px; }
       .kpi-card { min-height: 105px; padding: 13px; }
       .kpi-value { font-size: 17px; }
@@ -279,6 +284,16 @@
       .account-label { display: none; }
       .theme-toggle-label { display: none; }
       .auth-header { align-items: center; }
+      .filter-field input, .filter-field select, .control { min-height: 40px; }
+      .nav-item, .btn, .filter-clear, .mobile-menu, .auth-tab { min-height: 42px; }
+    }
+    @media (max-width: 400px) {
+      .top-actions [data-go="import"] { display: none; }
+      .topbar { padding-left: 10px; padding-right: 10px; }
+      .top-actions { gap: 6px; }
+      .content { padding-left: 11px; padding-right: 11px; }
+      .auth-screen { padding: 14px; }
+      .auth-card { padding: 21px 17px; }
     }
     @media print {
       body { background: white; }
