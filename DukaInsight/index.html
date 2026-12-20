@@ -183,6 +183,9 @@
     .report-summary span { display: block; font-size: 10px; color: #7b8880; }
     .report-summary strong { display: block; font: 700 17px Manrope,sans-serif; margin-top: 8px; }
     .settings-grid { grid-template-columns: 1.2fr 1fr; }
+    .password-change-form { max-width: 430px; }
+    .password-change-form .auth-field input { width: 100%; }
+    .password-change-form .auth-error { margin-top: 12px; }
     .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 13px 0; border-bottom: 1px solid #eff2ef; font-size: 11px; }
     .setting-row:last-child { border-bottom: 0; }
     .setting-row strong { display: block; color: #3b4b40; font-size: 11px; }
@@ -454,7 +457,7 @@
         <button class="nav-item" id="adminNav" data-page="admin"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3 5 6v5c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V6l-7-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 12h6m-3-3v6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>System overview</button>
       </nav>
       <div class="nav-label" id="preferencesLabel" style="margin-top:27px">Preferences</div>
-      <nav class="nav-list member-navigation" aria-label="Preferences">
+      <nav class="nav-list" aria-label="Preferences">
         <button class="nav-item" data-page="settings"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.7"/><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 1 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 1 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 1 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Settings</button>
       </nav>
       <div class="sidebar-bottom">
@@ -587,8 +590,19 @@
         </section>
 
         <section class="page" id="page-settings">
-          <div class="page-heading"><div><h1>Settings &amp; data</h1><p class="subheading">Manage this browser session and learn how your information is handled.</p></div></div>
-          <div class="grid settings-grid">
+          <div class="page-heading"><div><h1 id="settingsHeading">Settings &amp; data</h1><p class="subheading" id="settingsSubtitle">Manage this browser session and learn how your information is handled.</p></div></div>
+          <article class="card panel" style="margin-bottom:15px">
+            <h2>Change password</h2>
+            <p id="passwordPolicyHint">Enter your current password and choose a new one.</p>
+            <form class="password-change-form" id="changePasswordForm">
+              <div class="auth-field"><label for="currentPassword">Current password</label><input id="currentPassword" name="currentPassword" type="password" autocomplete="current-password" required maxlength="72"></div>
+              <div class="auth-field"><label for="newPassword">New password</label><input id="newPassword" name="newPassword" type="password" autocomplete="new-password" required maxlength="72"></div>
+              <div class="auth-field"><label for="confirmNewPassword">Confirm new password</label><input id="confirmNewPassword" name="confirmNewPassword" type="password" autocomplete="new-password" required maxlength="72"></div>
+              <div class="auth-error" id="changePasswordError" role="alert"></div>
+              <button class="btn primary" id="changePasswordSubmit" type="submit">Update password</button>
+            </form>
+          </article>
+          <div class="grid settings-grid" id="settingsDataGrid">
             <article class="card panel"><h2>Data and privacy</h2><p>Your account and sales are saved in PostgreSQL. This deployment's database location and backups depend on how the server is hosted.</p>
               <div class="setting-row"><div><strong>Currency</strong><span>All monetary calculations and reports use Kenyan Shillings.</span></div><span class="chip">KES</span></div>
               <div class="setting-row"><div><strong>Data processing</strong><span>CSV parsing and charts run in this browser. Your account data is stored in PostgreSQL.</span></div><span class="chip">PostgreSQL</span></div>
@@ -762,9 +776,17 @@
         $("accountName").textContent = (isAdmin ? "Platform admin · " : "") + user.name;
         $("brandCaption").textContent = isAdmin ? "Platform control center" : "Smart decisions for your duka";
         $("workspaceLabel").textContent = isAdmin ? "System" : "Workspace";
-        $("preferencesLabel").classList.toggle("hidden", isAdmin);
+        $("preferencesLabel").textContent = isAdmin ? "Account" : "Preferences";
         $("adminNavigation").classList.toggle("hidden", !isAdmin);
         document.querySelectorAll(".member-navigation").forEach((navigation) => navigation.classList.toggle("hidden", isAdmin));
+        $("settingsDataGrid").classList.toggle("hidden", isAdmin);
+        $("settingsHeading").textContent = isAdmin ? "Account settings" : "Settings & data";
+        $("settingsSubtitle").textContent = isAdmin
+          ? "Manage your administrator account credentials."
+          : "Manage this browser session and learn how your information is handled.";
+        $("passwordPolicyHint").textContent = isAdmin
+          ? "Use at least 12 characters, or your email address, and no more than 72 bytes."
+          : "Use at least 10 characters, or your email address, and no more than 72 bytes.";
         $("statusSummary").classList.toggle("hidden", isAdmin);
         $("importSalesButton").classList.toggle("hidden", isAdmin);
         $("privacyTitle").textContent = isAdmin ? "Platform-wide access" : "Your account is private";
@@ -854,7 +876,7 @@
       }
 
       function setPage(name) {
-        if (app.user && app.user.role === "admin" && name !== "admin") {
+        if (app.user && app.user.role === "admin" && name !== "admin" && name !== "settings") {
           toast("Administrator accounts use the system overview.");
           return;
         }
@@ -1534,6 +1556,36 @@
       }
 
       function attachEvents() {
+        $("changePasswordForm").addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const errorBox = $("changePasswordError");
+          errorBox.classList.remove("show");
+          if ($("newPassword").value !== $("confirmNewPassword").value) {
+            errorBox.textContent = "The new passwords do not match.";
+            errorBox.classList.add("show");
+            return;
+          }
+          const button = $("changePasswordSubmit");
+          button.disabled = true;
+          button.textContent = "Updating…";
+          try {
+            await apiRequest("/api/auth/password", {
+              method: "POST",
+              body: {
+                currentPassword: $("currentPassword").value,
+                newPassword: $("newPassword").value
+              }
+            });
+            $("changePasswordForm").reset();
+            toast("Password updated successfully.");
+          } catch (error) {
+            errorBox.textContent = error.message;
+            errorBox.classList.add("show");
+          } finally {
+            button.disabled = false;
+            button.textContent = "Update password";
+          }
+        });
         ["filterFrom", "filterTo", "filterProduct", "filterCategory"].forEach((id) => $(id).addEventListener("change", () => { renderDashboard(); renderProducts(); renderTrends(); renderForecast(); renderRecommendations(); }));
         $("clearFilters").addEventListener("click", () => { clearFilters(); renderAll(); });
         $("trendPeriod").addEventListener("change", renderTrends);

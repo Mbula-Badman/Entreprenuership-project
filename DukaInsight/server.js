@@ -73,6 +73,14 @@ const authLimiter = rateLimit({
   message: { error: "Too many sign-in attempts. Please wait a few minutes and try again." }
 });
 
+const passwordChangeLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "Too many password change attempts. Please wait a few minutes and try again." }
+});
+
 function isValidUserId(userId) {
   if (!/^[1-9]\d{0,18}$/.test(userId)) return false;
   return BigInt(userId) <= 9223372036854775807n;
@@ -139,7 +147,7 @@ async function initializeDatabase() {
     await client.query(
       "INSERT INTO users (name, email, password_hash, role, is_active) " +
       "VALUES ('DukaInsight Administrator', $1, $2, 'admin', TRUE) " +
-      "ON CONFLICT (email) DO UPDATE SET name = EXCLUDED.name, password_hash = EXCLUDED.password_hash, " +
+      "ON CONFLICT (email) DO UPDATE SET name = EXCLUDED.name, " +
       "role = 'admin', is_active = TRUE WHERE users.role = 'admin'",
       [ADMIN_EMAIL, passwordHash]
     );
@@ -214,6 +222,36 @@ app.post("/api/auth/login", authLimiter, asyncRoute(async (req, res) => {
   }
   await startUserSession(req, user);
   res.json({ user: publicUser(user) });
+}));
+
+app.post("/api/auth/password", passwordChangeLimiter, requireUser, asyncRoute(async (req, res) => {
+  const body = req.body || {};
+  const currentPassword = typeof body.currentPassword === "string" ? body.currentPassword : "";
+  const newPassword = typeof body.newPassword === "string" ? body.newPassword : "";
+  if (Buffer.byteLength(currentPassword, "utf8") > 72) {
+    return res.status(400).json({ error: "Your current password is incorrect." });
+  }
+  const result = await pool.query(
+    "SELECT email, password_hash, role FROM users WHERE id = $1",
+    [req.session.userId]
+  );
+  const user = result.rows[0];
+  if (!user || !(await bcrypt.compare(currentPassword, user.password_hash))) {
+    return res.status(400).json({ error: "Your current password is incorrect." });
+  }
+  const minimumLength = user.role === "admin" ? 12 : 10;
+  if (!meetsPasswordMinimum(newPassword, user.email, minimumLength) || Buffer.byteLength(newPassword, "utf8") > 72) {
+    return res.status(400).json({
+      error: "Use a password of at least " + minimumLength + " characters (or exactly your email address), and no more than 72 bytes."
+    });
+  }
+  const passwordHash = await bcrypt.hash(newPassword, 12);
+  const update = await pool.query(
+    "UPDATE users SET password_hash = $1 WHERE id = $2 AND password_hash = $3",
+    [passwordHash, req.session.userId, user.password_hash]
+  );
+  if (!update.rowCount) return res.status(409).json({ error: "Your password changed during this request. Sign in again and retry." });
+  res.json({ updated: true });
 }));
 
 app.post("/api/auth/logout", requireUser, asyncRoute(async (req, res) => {

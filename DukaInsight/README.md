@@ -28,11 +28,11 @@ Requirements: Node.js 20+ and Docker Desktop (or another PostgreSQL server).
 
 5. Open <http://localhost:3000> and create an account.
 
-The server creates the required PostgreSQL tables before handling its first request. Sales imports replace the signed-in account's existing sales dataset, after an in-app confirmation. Use **Settings → Clear all sales data** to delete that account's records.
+The server creates the required PostgreSQL tables before handling its first request. Sales imports replace the signed-in account's existing sales dataset, after an in-app confirmation. Use **Settings → Clear all sales data** to delete that account's records. Clients and administrators can change their password from **Settings → Change password** after signing in.
 
 ## Administrator access
 
-Set both `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the deployment environment to provision the administrator account. Use a unique password of at least 12 characters (maximum 72 bytes); the email address may also be used as the password if both values are identical. Never commit the real password to `.env.example` or source control. Generate a unique password with `node -e "console.log(require('node:crypto').randomBytes(24).toString('hex'))"`. The server stores its bcrypt hash in PostgreSQL and updates the configured admin account when the app starts. If the configured email already belongs to a regular account, initialization fails instead of silently promoting it. Removing both variables disables existing admin roles.
+Set both `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the deployment environment to provision the administrator account. Use a unique password of at least 12 characters (maximum 72 bytes); the email address may also be used as the password if both values are identical. Never commit the real password to `.env.example` or source control. Generate a unique password with `node -e "console.log(require('node:crypto').randomBytes(24).toString('hex'))"`. The server stores its bcrypt hash in PostgreSQL. The configured password initializes the account but does not overwrite a password changed in the app on later starts. If the configured email already belongs to a regular account, initialization fails instead of silently promoting it. Removing both variables disables existing admin roles.
 
 After adding or changing these variables in Vercel, redeploy the app and sign in with that email and password. Administrators land in a separate **System control center** rather than a member's sales workspace. It summarizes platform-wide member accounts, sales and revenue, charts the last 12 months of combined revenue, lists recent member transactions, and provides account search, suspension/restoration, and permanent account deletion (including that member's sales data). Only admins can call the admin API; suspended accounts cannot sign in or continue using an existing session.
 
@@ -142,4 +142,4 @@ Use a unique, strong database password and session secret in production. Termina
 npm test
 ```
 
-Tests cover server-side row validation and date/value edge cases. API routes can be checked with `GET /api/health`.
+Tests cover password policy and server-side row validation/date-value edge cases. API routes can be checked with `GET /api/health`.
