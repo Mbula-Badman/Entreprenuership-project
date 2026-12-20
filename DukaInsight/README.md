@@ -1,6 +1,6 @@
 # DukaInsight
 
-DukaInsight is a PostgreSQL-backed sales analytics MVP for Kenyan retailers. It includes account registration and sign-in, isolated sales records per account, CSV import and validation, interactive analysis, forecasts, recommendations, and CSV/printable reports.
+DukaInsight is a PostgreSQL-backed sales analytics MVP for Kenyan retailers. It includes account registration and sign-in, isolated sales records per account, CSV import and validation, interactive analysis, forecasts, recommendations, and downloadable CSV/printable reports. Clients land on their business dashboard; administrators land on the system overview.
 
 ## Run locally
 
@@ -36,9 +36,11 @@ Set both `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the deployment environment to pro
 
 After adding or changing these variables in Vercel, redeploy the app and sign in with that email and password. Administrators land in a separate **System control center** rather than a member's sales workspace. It summarizes platform-wide member accounts, sales and revenue, charts the last 12 months of combined revenue, lists recent member transactions, and provides account search, suspension/restoration, and permanent account deletion (including that member's sales data). Only admins can call the admin API; suspended accounts cannot sign in or continue using an existing session.
 
+Clients land on the **Client dashboard** and can download their sales analysis as CSV. The **Business reports** page also lets clients choose a report and download it as CSV or use the browser's print dialog to save a PDF.
+
 ## Android app
 
-The native Android app in `android-app` opens the deployed DukaInsight site and uses its existing API and database. It needs an internet connection, supports CSV file selection, and shares the website's saved light/dark mode. To build and install a release APK from PowerShell:
+The native Android app in `android-app` opens the deployed DukaInsight site and uses its existing API and database. It needs an internet connection, supports CSV file selection, and saves exported CSV reports through Android's file picker. To build and install a release APK from PowerShell:
 
 ```powershell
 cd android-app\android

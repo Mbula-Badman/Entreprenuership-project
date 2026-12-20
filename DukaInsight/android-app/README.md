@@ -1,6 +1,6 @@
 # DukaInsight Android app
 
-This native Android app opens the deployed DukaInsight service in a secure WebView. Sign-in, sales, administrator access, and the saved light/dark display preference use the existing service and PostgreSQL database. The app requires an internet connection and supports CSV file selection.
+This native Android app opens <https://duka-insight.vercel.app/> in a secure WebView. Sign-in, sales, administrator access, and the saved light/dark display preference use the existing service and PostgreSQL database. The app requires an internet connection, supports CSV file selection, and saves exported CSV reports through Android's file picker.
 
 From the project root, build and install the release APK with PowerShell:
 

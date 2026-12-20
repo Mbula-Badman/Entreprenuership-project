@@ -485,7 +485,7 @@
             <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap"><button class="btn primary" data-go="import">Import sales data</button><button class="btn soft" id="emptyDemo">Explore demo data</button></div>
           </div>
           <div id="dashboardContent">
-            <div class="page-heading"><div><h1>Business overview</h1><p class="subheading">A clear view of how your shop is performing.</p></div><div class="heading-actions"><button class="btn" id="dashboardExport"><svg viewBox="0 0 24 24" fill="none"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 17v3h14v-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Export overview</button></div></div>
+            <div class="page-heading"><div><h1>Client dashboard</h1><p class="subheading">A clear view of how your shop is performing.</p></div><div class="heading-actions"><button class="btn" id="dashboardExport"><svg viewBox="0 0 24 24" fill="none"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 17v3h14v-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Download analysis (CSV)</button></div></div>
             <div class="filters" id="dashboardFilters">
               <div class="filter-field"><label for="filterFrom">From date</label><input id="filterFrom" type="date"></div>
               <div class="filter-field"><label for="filterTo">To date</label><input id="filterTo" type="date"></div>
@@ -566,7 +566,7 @@
         </section>
 
         <section class="page" id="page-reports">
-          <div class="page-heading"><div><h1>Business reports</h1><p class="subheading">Review and export sales and profitability reports for your chosen period.</p></div></div>
+          <div class="page-heading"><div><h1>Business reports</h1><p class="subheading">Review your sales and profitability analysis, then download it as CSV or save a PDF copy.</p></div></div>
           <div class="card panel">
             <div class="report-controls">
               <div class="filter-field"><label for="reportFrom">From date</label><input id="reportFrom" type="date"></div>
@@ -574,7 +574,7 @@
               <div class="filter-field"><label for="reportType">Report</label><select id="reportType"><option value="monthly">Monthly sales</option><option value="products">Product profitability</option><option value="gross">Gross profit</option><option value="trends">Sales trends</option><option value="forecast">Forecast estimate</option></select></div>
               <div class="filter-field hidden" id="reportTrendField"><label for="reportTrendPeriod">Trend period</label><select id="reportTrendPeriod"><option value="day">Day</option><option value="week">Week</option><option value="month" selected>Month</option></select></div>
               <button class="btn primary" id="refreshReport">Generate report</button>
-              <button class="btn" id="reportCsv">Export CSV</button>
+              <button class="btn" id="reportCsv">Download report (CSV)</button>
               <button class="btn" id="printReport">Print / Save PDF</button>
             </div>
           </div>
@@ -778,6 +778,7 @@
           return;
         }
         clearFilters();
+        setPage("dashboard");
         await loadServerSales();
       }
 
@@ -1482,6 +1483,22 @@
       function downloadCsv(filename, headers, rows) {
         const csv = [headers, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n");
         const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
+        const downloadBridge = window.DukaInsightDownload;
+        if (downloadBridge && typeof downloadBridge.saveCsv === "function") {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const dataUrl = String(reader.result || "");
+            const separator = dataUrl.indexOf(",");
+            if (separator < 0) {
+              toast("Could not prepare the CSV download. Please try again.");
+              return;
+            }
+            downloadBridge.saveCsv(filename, dataUrl.slice(separator + 1));
+          };
+          reader.onerror = () => toast("Could not prepare the CSV download. Please try again.");
+          reader.readAsDataURL(blob);
+          return;
+        }
         const link = document.createElement("a");
         link.href = URL.createObjectURL(blob);
         link.download = filename;
